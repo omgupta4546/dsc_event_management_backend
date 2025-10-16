@@ -13,7 +13,7 @@ const transporter = nodemailer.createTransport({
 
 const handleContactRequest = async(req, res) => {
     try {
-      const {name, email, branch, year} = req.body;
+      const {name, message, email, branch, year} = req.body;
 
       const mailOptions = {
         from: process.env.EMAIL_USER,
@@ -22,6 +22,7 @@ const handleContactRequest = async(req, res) => {
         html: `
              <h1>New Contact Us Form Submission</h1>
                 <p><strong>Name:</strong> ${name}</p>
+                <p><strong>User message</strong> ${message}</p>
                 <p><strong>Email:</strong> ${email}</p>
                 <p><strong>Branch:</strong> ${branch}</p>
                 <p><strong>Year:</strong> ${year}</p>
@@ -36,5 +37,6 @@ const handleContactRequest = async(req, res) => {
         res.status(500).json({ success: false, message: 'Failed to send message. Please try again later.' });
     }
 };
+
 
 export default handleContactRequest;
