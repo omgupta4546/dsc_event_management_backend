@@ -11,4 +11,3 @@ router.put("/:id", protect, admin, updateEvent);
 router.delete("/:id", protect, admin, deleteEvent);
 
 export default router;
-
