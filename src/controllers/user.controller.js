@@ -99,11 +99,23 @@ export const loginUser = async (req, res) => {
 };
 
 /**
- * @desc Logout user
+ * @desc Logout user by clearing JWT cookie
  * @route POST /api/users/logout
  * @access Private
  */
 export const logoutUser = async (req, res) => {
-  res.clearCookie("token");
-  res.status(200).json({ message: "Logout successful" });
+  try {
+    res.cookie("token", "", {
+      httpOnly: true,
+      secure: process.env.NODE_ENV === "production", // only over HTTPS in production
+      sameSite: "strict",
+      expires: new Date(0), // expire immediately
+    });
+
+    res.status(200).json({ message: "Logout successful" });
+  } catch (error) {
+    console.error(error);
+    res.status(500).json({ message: "Logout failed", error });
+  }
 };
+
