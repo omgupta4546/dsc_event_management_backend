@@ -10,9 +10,19 @@ export const createEvent = async (req, res) => {
   try {
     const { title, description, startDate, endDate, location, bannerImage } = req.body;
 
+    // Validate dates
+    if (new Date(endDate) < new Date(startDate)) {
+      return res.status(400).json({ message: "End date cannot be before start date" });
+    }
+
     const event = await Event.create({
-      title, description, startDate, endDate, location,
-      bannerImage, createdBy: req.user._id
+      title,
+      description,
+      startDate,
+      endDate,
+      location,
+      bannerImage,
+      createdBy: req.user._id,
     });
 
     res.status(201).json({ message: "Event created", event });
@@ -28,8 +38,21 @@ export const createEvent = async (req, res) => {
  */
 export const getEvents = async (req, res) => {
   try {
-    const events = await Event.find().populate("createdBy", "name email");
-    res.status(200).json(events);
+    const events = await Event.find()
+      .populate("createdBy", "name email")
+      .sort({ startDate: 1 });
+
+    const formattedEvents = events.map((event) => ({
+      _id: event._id,
+      title: event.title,
+      description: event.description,
+      image: event.image || event.bannerImage || "",
+      startDate: event.startDate.toISOString(),
+      endDate: event.endDate.toISOString(),
+      createdBy: event.createdBy,
+    }));
+
+    res.status(200).json(formattedEvents);
   } catch (error) {
     res.status(500).json({ message: "Failed to fetch events", error });
   }
@@ -44,7 +67,16 @@ export const getEventById = async (req, res) => {
   try {
     const event = await Event.findById(req.params.id).populate("createdBy", "name email");
     if (!event) return res.status(404).json({ message: "Event not found" });
-    res.status(200).json(event);
+
+    // Ensure formatted dates
+    const formattedEvent = {
+      ...event.toObject(),
+      startDate: event.startDate.toISOString(),
+      endDate: event.endDate.toISOString(),
+      image: event.image || event.bannerImage || "",
+    };
+
+    res.status(200).json(formattedEvent);
   } catch (error) {
     res.status(500).json({ message: "Failed to fetch event", error });
   }
@@ -61,6 +93,14 @@ export const updateEvent = async (req, res) => {
     if (!event) return res.status(404).json({ message: "Event not found" });
 
     const updates = req.body;
+
+    // Validate dates if provided
+    if (updates.startDate && updates.endDate) {
+      if (new Date(updates.endDate) < new Date(updates.startDate)) {
+        return res.status(400).json({ message: "End date cannot be before start date" });
+      }
+    }
+
     Object.assign(event, updates);
     await event.save();
 
@@ -85,4 +125,3 @@ export const deleteEvent = async (req, res) => {
     res.status(500).json({ message: "Failed to delete event", error });
   }
 };
-

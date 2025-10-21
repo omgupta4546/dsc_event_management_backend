@@ -1,5 +1,4 @@
 import dotenv from 'dotenv';
-dotenv.config();
 import express from "express";
 import mongoose from "mongoose";
 import contactRouter from './routes/contact.route.js';
@@ -7,9 +6,15 @@ import userRoutes from "./routes/user.route.js";
 import eventRoutes from "./routes/event.route.js";
 import registrationRoutes from "./routes/registration.route.js";
 import mediaRoutes from "./routes/media.route.js";
+import cookieParser from 'cookie-parser';
+import cors from "cors";
+
+dotenv.config();
 const app = express();
 app.use(express.json());
 app.use(cookieParser());
+
+
 // Connect MongoDB
 mongoose.connect(process.env.MONGO_URI)
   .then(() => console.log("MongoDB connected"))
