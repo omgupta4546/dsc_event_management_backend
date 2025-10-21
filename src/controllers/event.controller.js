@@ -1,4 +1,8 @@
 import Event from "../models/Event/even.model.js";
+import { uploadToCloudinary } from "./media.controller.js";
+import cloudinary from "../utils/config/cloudinary.js";
+
+/**************************************************EVENT CONTROLLERS*************************************************/
 
 /**
  * @desc Create new event (Admin)
@@ -8,11 +12,19 @@ import Event from "../models/Event/even.model.js";
  */
 export const createEvent = async (req, res) => {
   try {
-    const { title, description, startDate, endDate, location, bannerImage } = req.body;
+    const { title, description, startDate, endDate, location } = req.body;
 
     // Validate dates
     if (new Date(endDate) < new Date(startDate)) {
       return res.status(400).json({ message: "End date cannot be before start date" });
+    }
+
+    let bannerImageUrl = null;
+
+    // If a file was uploaded
+    if (req.file && req.file.buffer) {
+      const result = await uploadToCloudinary(req.file.buffer, "image");
+      bannerImageUrl = result.secure_url;
     }
 
     const event = await Event.create({
@@ -21,15 +33,24 @@ export const createEvent = async (req, res) => {
       startDate,
       endDate,
       location,
-      bannerImage,
+      bannerImage: bannerImageUrl,
       createdBy: req.user._id,
     });
 
-    res.status(201).json({ message: "Event created", event });
+    res.status(201).json({
+      message: "Event created successfully",
+      event,
+    });
   } catch (error) {
-    res.status(500).json({ message: "Event creation failed", error });
+    console.error("Event creation failed:", error);
+    res.status(500).json({
+      message: "Event creation failed",
+      error: error.message,
+    });
   }
 };
+
+/*******************************************************************************************************************/
 
 /**
  * @desc Get all events
@@ -58,6 +79,8 @@ export const getEvents = async (req, res) => {
   }
 };
 
+/*******************************************************************************************************************/
+
 /**
  * @desc Get single event details
  * @route GET /api/events/:id
@@ -82,6 +105,8 @@ export const getEventById = async (req, res) => {
   }
 };
 
+/*******************************************************************************************************************/
+
 /**
  * @desc Update event (Admin)
  * @route PUT /api/events/:id
@@ -92,9 +117,19 @@ export const updateEvent = async (req, res) => {
     const event = await Event.findById(req.params.id);
     if (!event) return res.status(404).json({ message: "Event not found" });
 
-    const updates = req.body;
+    const updates = { ...req.body }; // contains text fields
 
-    // Validate dates if provided
+    // Handle file if uploaded
+    if (req.file) {
+      // Upload only if a new file is provided
+      const result = await uploadToCloudinary(req.file.buffer, "image");
+      updates.bannerImage = result.secure_url;
+    } else {
+      // No new file uploaded → keep existing bannerImage
+      updates.bannerImage = event.bannerImage;
+    }
+
+    // Validate dates if both provided
     if (updates.startDate && updates.endDate) {
       if (new Date(updates.endDate) < new Date(updates.startDate)) {
         return res.status(400).json({ message: "End date cannot be before start date" });
@@ -106,9 +141,12 @@ export const updateEvent = async (req, res) => {
 
     res.status(200).json({ message: "Event updated", event });
   } catch (error) {
-    res.status(500).json({ message: "Failed to update event", error });
+    console.error(error); // log the actual error
+    res.status(500).json({ message: "Failed to update event", error: error.message });
   }
 };
+
+/*******************************************************************************************************************/
 
 /**
  * @desc Delete event (Admin)
@@ -117,11 +155,39 @@ export const updateEvent = async (req, res) => {
  */
 export const deleteEvent = async (req, res) => {
   try {
-    const event = await Event.findByIdAndDelete(req.params.id);
+    const event = await Event.findById(req.params.id);
     if (!event) return res.status(404).json({ message: "Event not found" });
 
-    res.status(200).json({ message: "Event deleted" });
+    // Delete the image from Cloudinary if bannerImage exists
+    if (event.bannerImage) {
+      try {
+        const imageUrl = new URL(event.bannerImage);
+        const parts = imageUrl.pathname.split('/');
+        const uploadIndex = parts.indexOf('upload');
+        const filePathParts = parts.slice(uploadIndex + 1);
+
+        const filteredParts = filePathParts.filter(part => !part.startsWith('v'));
+        const fileNameWithExt = filteredParts.pop();
+
+        const publicId = [...filteredParts, fileNameWithExt.substring(0, fileNameWithExt.lastIndexOf('.'))].join('/');
+
+        const result = await cloudinary.uploader.destroy(publicId);
+
+        if (result.result !== "ok") {
+          console.warn("Cloudinary deletion warning:", result);
+        } else {
+          console.log("Image deleted from Cloudinary:", publicId);
+        }
+      } catch (cloudErr) {
+        console.error("Error deleting image from Cloudinary:", cloudErr);
+      }
+    }
+    await Event.findByIdAndDelete(event._id);
+
+    res.status(200).json({ message: "Event and banner image deleted" });
   } catch (error) {
+    console.error("Delete Event Error:", error);
     res.status(500).json({ message: "Failed to delete event", error });
   }
 };
+

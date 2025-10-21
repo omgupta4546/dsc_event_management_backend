@@ -8,7 +8,7 @@ import streamifier from "streamifier";
  * @param {Buffer} fileBuffer
  * @param {String} resourceType - "image" or "video"
  */
-const uploadToCloudinary = (fileBuffer, resourceType) => {
+export const uploadToCloudinary = (fileBuffer, resourceType) => {
   return new Promise((resolve, reject) => {
     const stream = cloudinary.uploader.upload_stream(
       {
