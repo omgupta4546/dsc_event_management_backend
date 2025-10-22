@@ -69,3 +69,64 @@ export const uploadMedia = async (req, res) => {
   }
 };
 
+
+/*************************************************************************************************/
+
+/**
+ * @desc Fetch all media (images + videos) for a specific event
+ * @route GET /api/media/event/:eventId
+ * @access Public
+ */
+export const getMediaByEventId = async (req, res) => {
+  try {
+    const { eventId } = req.params;
+    const [images, videos] = await Promise.all([
+      Gallery.find({ eventId }),
+      Video.find({ eventId }),
+    ]);
+
+    const media = [...images, ...videos].sort(
+      (a, b) => new Date(b.createdAt) - new Date(a.createdAt)
+    );
+
+    res.status(200).json({ message: "Media fetched successfully", data: media });
+  } catch (error) {
+    console.error("Fetch media by event error:", error);
+    res.status(500).json({ message: "Failed to fetch media", error });
+  }
+};
+
+
+/*************************************************************************************************/
+
+/**
+ * @desc Fetch all media (images + videos) for gallery
+ * @route GET /api/media
+ * @access Public
+ */
+export const getAllMedia = async (req, res) => {
+  try {
+    const [images, videos] = await Promise.all([
+      Gallery.find(),
+      Video.find(),
+    ]);
+
+    const media = [...images, ...videos].sort(
+      (a, b) => new Date(b.createdAt) - new Date(a.createdAt)
+    );
+
+    res.status(200).json({ message: "All media fetched successfully", data: media });
+  } catch (error) {
+    console.error("Fetch all media error:", error);
+    res.status(500).json({ message: "Failed to fetch all media", error });
+  }
+};
+
+
+
+
+
+
+
+
+
