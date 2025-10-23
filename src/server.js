@@ -33,7 +33,7 @@ app.use(cors({
 // Routes
 app.use("/api/users", userRoutes);
 app.use("/api/events", eventRoutes);
-app.use("/api/events", registrationRoutes);
+app.use("/api/registration", registrationRoutes);
 app.use("/api/media", mediaRoutes);
 app.use('/api/contact', contactRouter);
 const PORT = process.env.PORT || 5000;

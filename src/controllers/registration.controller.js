@@ -15,11 +15,29 @@ export const registerForEvent = async (req, res) => {
     if (exists) return res.status(400).json({ message: "Already registered" });
 
     const registration = await Registration.create({ eventId:id, userId });
-    res.status(201).json({ message: "Registered successfully", registration });
+    res.status(201).json({ message: "Congrats,You have registered successfully", registration });
   } catch (error) {
     res.status(500).json({ message: "Registration failed", error });
   }
 };
+
+/**
+ * @desc List  registration for an event in which user registered
+ * @route GET /api/events/:id
+ * @access user
+ */
+export const getRegistrationsByUserId = async (req, res) => {
+  try {
+    const registrations = await Registration.find({ userId: req.params.id})
+      .populate("userId", "name email rollno branch year")
+      .populate("eventId", "title description startDate endDate bannerImage"); // populate event info
+
+    res.status(200).json({ registrations });
+  } catch (error) {
+    res.status(500).json({ message: "Failed to fetch registrations", error });
+  }
+};
+
 
 /**
  * @desc List all registrations for an event (Admin)
@@ -28,8 +46,11 @@ export const registerForEvent = async (req, res) => {
  */
 export const getRegistrations = async (req, res) => {
   try {
-    const registrations = await Registration.find({ eventId: req.params.id }).populate("userId", "name email rollno branch year");
-    res.status(200).json(registrations);
+    const registrations = await Registration.find()
+      .populate("userId", "name email rollno branch year")
+      .populate("eventId", "title startDate endDate image"); // include event info
+
+    res.status(200).json({ registrations });
   } catch (error) {
     res.status(500).json({ message: "Failed to fetch registrations", error });
   }
@@ -43,8 +64,7 @@ export const getRegistrations = async (req, res) => {
  */
 export const cancelRegistration = async (req, res) => {
   try {
-    const { id: eventId, userId } = req.params;
-
+    const { id: eventId, userId:userId } = req.params;
     const registration = await Registration.findOneAndDelete({ eventId, userId });
     if (!registration) return res.status(404).json({ message: "Registration not found" });
 
