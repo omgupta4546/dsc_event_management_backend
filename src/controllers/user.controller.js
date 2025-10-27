@@ -39,9 +39,9 @@ export const registerUser = async (req, res) => {
     // Set cookie
     res.cookie("token", token, {
       httpOnly: true,
-      secure: process.env.NODE_ENV === "production",
+      secure: process.env.NODE_ENV === "production"?true:false,
       sameSite: "none",
-      maxAge: 2 * 24 * 60 * 60 * 1000, // 7 days
+      maxAge: 2 * 24 * 60 * 60 * 1000,
     });
 
     res.status(201).json({
@@ -83,7 +83,7 @@ export const loginUser = async (req, res) => {
     // Send token in HTTP-only cookie
     res.cookie("token", token, {
       httpOnly: true,
-      secure: process.env.NODE_ENV === "production", // set true on prod (HTTPS)
+      secure: process.env.NODE_ENV === "production"?true:false, // set true on prod (HTTPS)
       sameSite: "none",
       maxAge: 2 * 24 * 60 * 60 * 1000,
     });
@@ -107,8 +107,8 @@ export const logoutUser = async (req, res) => {
   try {
     res.cookie("token", "", {
       httpOnly: true,
-      secure: process.env.NODE_ENV === "production",
-      sameSite: "strict",
+      secure: process.env.NODE_ENV === "production"?true:false,
+      sameSite: "none",
       expires: new Date(0), 
     });
 
