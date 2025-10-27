@@ -82,7 +82,7 @@ export const loginUser = async (req, res) => {
     );
 
     // Send token in HTTP-only cookie
-    res.cookie("token", token, {
+    await res.cookie("token", token, {
       httpOnly: true,
       secure: true,
       sameSite: "none",
@@ -108,7 +108,7 @@ export const loginUser = async (req, res) => {
 
 export const logoutUser = async (req, res) => {
   try {
-    res.cookie("token", "", {
+   await res.cookie("token", "", {
       httpOnly: true,
       secure: true,
       sameSite: "none",
