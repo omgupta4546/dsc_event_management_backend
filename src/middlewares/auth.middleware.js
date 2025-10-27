@@ -8,7 +8,6 @@ export const protect = async (req, res, next) => {
   try {
     // Read token from cookie
     const token = req.cookies?.token;
-
     if (!token) {
       return res.status(401).json({ message: "Not authorized, no token found" });
     }
