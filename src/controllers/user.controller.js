@@ -39,7 +39,7 @@ export const registerUser = async (req, res) => {
     // Set cookie
     res.cookie("token", token, {
       httpOnly: true,
-      secure: process.env.NODE_ENV =="production"?true:false,
+      secure: true,
       sameSite: "none",
        path: "/",
       maxAge: 2 * 24 * 60 * 60 * 1000,
@@ -84,7 +84,7 @@ export const loginUser = async (req, res) => {
     // Send token in HTTP-only cookie
     res.cookie("token", token, {
       httpOnly: true,
-      secure: process.env.NODE_ENV == "production"?true:false, // set true on prod (HTTPS)
+      secure: true, // set true on prod (HTTPS)
       sameSite: "none",
       path: "/",
       maxAge: 2 * 24 * 60 * 60 * 1000,
