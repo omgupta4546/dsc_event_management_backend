@@ -5,7 +5,7 @@ import { registerForEvent, getRegistrations, cancelRegistration, getRegistration
 const router = express.Router();
 
 
-router.post("/register/:eventId", protect, registerForEvent);
+router.post("/register/:id", protect, registerForEvent);
 router.get("/", protect, admin, getRegistrations); 
 router.get("/:id",protect,getRegistrationsByUserId);
 router.delete("/register/:id/:userId", protect, cancelRegistration);
