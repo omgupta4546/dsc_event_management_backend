@@ -22,10 +22,11 @@ mongoose.connect(process.env.MONGO_URI)
 
 
 
-app.use(cors({
+app.use('/*', cors({
   origin:"https://developer-students-club.onrender.com",
-  credentials: true,  
-  methods: ["GET", "POST", "PUT", "DELETE", "PATCH","OPTIONS"],
+  credentials: true,
+  allowHeaders: ['Content-Type', 'Authorization'],
+  allowMethods: ['GET', 'POST', 'PUT', 'DELETE', 'OPTIONS'],
 }));
 
 
