@@ -33,15 +33,15 @@ export const registerUser = async (req, res) => {
     const token = jwt.sign(
       { id: user._id, role: user.role },
       process.env.JWT_SECRET,
-      { expiresIn: "7d" }
+      { expiresIn: "2d" }
     );
 
     // Set cookie
     res.cookie("token", token, {
       httpOnly: true,
       secure: process.env.NODE_ENV === "production",
-      sameSite: "strict",
-      maxAge: 7 * 24 * 60 * 60 * 1000, // 7 days
+      sameSite: "none",
+      maxAge: 2 * 24 * 60 * 60 * 1000, // 7 days
     });
 
     res.status(201).json({
@@ -84,7 +84,7 @@ export const loginUser = async (req, res) => {
     res.cookie("token", token, {
       httpOnly: true,
       secure: process.env.NODE_ENV === "production", // set true on prod (HTTPS)
-      sameSite: "strict",
+      sameSite: "none",
       maxAge: 2 * 24 * 60 * 60 * 1000,
     });
 
