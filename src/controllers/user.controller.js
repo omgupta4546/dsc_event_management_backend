@@ -84,7 +84,7 @@ export const loginUser = async (req, res) => {
     // Send token in HTTP-only cookie
     res.cookie("token", token, {
       httpOnly: true,
-      secure: true, // set true on prod (HTTPS)
+      secure: true,
       sameSite: "none",
       path: "/",
       maxAge: 2 * 24 * 60 * 60 * 1000,
@@ -105,11 +105,12 @@ export const loginUser = async (req, res) => {
  * @route POST /api/users/logout
  * @access Private
  */
+
 export const logoutUser = async (req, res) => {
   try {
      res.clearCookie("token", {
       httpOnly: true,
-      secure: process.env.NODE_ENV == "production"?true:false,
+      secure:true,
       sameSite: "none",
       path: "/", 
     });
