@@ -11,30 +11,22 @@ import cors from "cors";
 
 dotenv.config();
 const app = express();
+
+const corsOptions = {
+  origin: "https://developer-students-club.onrender.com", 
+  credentials: true, // allow cookies
+  methods: ["GET", "POST", "PUT", "DELETE", "OPTIONS"],
+  allowedHeaders: ["Content-Type", "Authorization"],
+};
+app.use(cors(corsOptions));
 app.use(express.json());
 app.use(cookieParser());
 
-
+app.options("*", cors(corsOptions));
 // Connect MongoDB
 mongoose.connect(process.env.MONGO_URI)
   .then(() => console.log("MongoDB connected"))
   .catch(err => console.error("MongoDB connection error", err));
-
-
-
-app.use(
-  cors({
-    origin: "https://developer-students-club.onrender.com",
-    credentials: true,
-    allowedHeaders: ["Content-Type", "Authorization"],
-    methods: ["GET", "POST", "PUT", "DELETE", "OPTIONS"],
-  })
-);
-
-app.options("*", cors({
-  origin: "https://developer-students-club.onrender.com",
-  credentials: true,
-}));
 
 
 // Routes
