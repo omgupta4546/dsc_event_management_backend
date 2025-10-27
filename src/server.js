@@ -22,7 +22,7 @@ mongoose.connect(process.env.MONGO_URI)
 
 
 
-app.use('/api/*', cors({
+app.use('*', cors({
   origin:"https://developer-students-club.onrender.com",
   credentials: true,
   allowHeaders: ['Content-Type', 'Authorization'],
