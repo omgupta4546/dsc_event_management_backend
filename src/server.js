@@ -31,6 +31,10 @@ app.use(
   })
 );
 
+app.options("*", cors({
+  origin: "https://developer-students-club.onrender.com",
+  credentials: true,
+}));
 
 
 // Routes
