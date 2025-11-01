@@ -13,8 +13,8 @@ dotenv.config();
 const app = express();
 
 const corsOptions = {
-  origin: "https://developer-students-club.onrender.com", 
-  credentials: true, // allow cookies
+  origin: ["https://developer-students-club.onrender.com","https://developer-students-club-4qfd.vercel.app"], 
+  credentials: true,
   methods: ["GET", "POST", "PUT", "DELETE", "OPTIONS"],
   allowedHeaders: ["Content-Type", "Authorization"],
 };
