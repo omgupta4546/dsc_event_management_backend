@@ -1,7 +1,7 @@
 import Event from "../models/Event/event.model.js";
 import { uploadToCloudinary } from "./media.controller.js";
 import cloudinary from "../utils/config/cloudinary.js";
-
+import { extractPublicId } from "../utils/ExtractPublicId.js";
 
 /**************************************************EVENT CONTROLLERS*************************************************/
 
