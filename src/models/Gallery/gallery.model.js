@@ -43,8 +43,10 @@ const gallerySchema = new mongoose.Schema({
      * @default Date.now
      * @description Timestamp when the image was uploaded
      */
-    uploadedAt: { type: Date, default: Date.now }
-});
+    uploadedAt: { type: Date, default: Date.now }  
+},
+{ timestamps: true }
+);
 
 export default mongoose.model("Gallery", gallerySchema);
 

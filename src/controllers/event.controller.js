@@ -1,6 +1,7 @@
 import Event from "../models/Event/event.model.js";
 import { uploadToCloudinary } from "./media.controller.js";
 import cloudinary from "../utils/config/cloudinary.js";
+import { extractPublicId } from "../utils/ExtractPublicId.js";
 
 
 /**************************************************EVENT CONTROLLERS*************************************************/
@@ -119,15 +120,29 @@ export const updateEvent = async (req, res) => {
     if (!event) return res.status(404).json({ message: "Event not found" });
 
     const updates = { ...req.body }; // contains text fields
+    const publicId=extractPublicId(event?.bannerImage);
+if (req.file) {
+      if (publicId){
+        try {
+          const result = await cloudinary.uploader.destroy(event.bannerImagePublicId);
+          if (result?.result === "ok" || result?.result === "not found") {
+            console.log(`Old banner image deleted: ${event.bannerImagePublicId}`);
+          } else {
+            console.warn(`Cloudinary deletion issue:`, result);
+          }
+        } catch (err) {
+          console.warn(`Failed to delete old banner image:`, err?.message || err);
+        }
+      }
 
-    // Handle file if uploaded
-    if (req.file) {
-      // Upload only if a new file is provided
-      const result = await uploadToCloudinary(req.file.buffer, "image");
-      updates.bannerImage = result.secure_url;
+      // Upload new image to Cloudinary
+      const uploadResult = await uploadToCloudinary(req.file.buffer, "event_banners");
+      updates.bannerImage = uploadResult.secure_url;
+      updates.bannerImagePublicId = uploadResult.public_id; // Store new public_id
     } else {
-      // No new file uploaded → keep existing bannerImage
+      // No new file uploaded → retain existing data
       updates.bannerImage = event.bannerImage;
+      updates.bannerImagePublicId = event.bannerImagePublicId;
     }
 
     // Validate dates if both provided

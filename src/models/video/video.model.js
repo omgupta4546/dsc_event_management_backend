@@ -44,6 +44,8 @@ const videoSchema = new mongoose.Schema({
      * @description Timestamp when the video was uploaded
      */
     uploadedAt: { type: Date, default: Date.now }
-});
+},
+{ timestamps: true }
+);
 
 export default mongoose.model("Video", videoSchema);
