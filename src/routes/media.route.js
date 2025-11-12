@@ -6,7 +6,7 @@ import { uploadMedia,getAllMedia,getMediaByEventId } from "../controllers/media.
 const router = express.Router();
 
 // Upload multiple images/videos for an event
-router.post("/:eventId", protect, admin, upload.array("files", 10), uploadMedia);
+router.post("/:eventId", protect, admin, upload.array("files", 20), uploadMedia);
 router.get("/event/:eventId", getMediaByEventId);
 router.get("/", getAllMedia);
 
