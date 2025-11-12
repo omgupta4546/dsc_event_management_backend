@@ -1,6 +1,6 @@
 import cloudinary from "../utils/config/cloudinary.js";
-import Gallery from "../models/Gallery/gallery.mode.js";
-import Video from "../models/video/video.mode.js";
+import Gallery from "../models/Gallery/gallery.model.js";
+import Video from "../models/video/video.model.js";
 import streamifier from "streamifier";
 
 /**

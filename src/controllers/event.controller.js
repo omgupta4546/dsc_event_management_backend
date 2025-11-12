@@ -1,6 +1,7 @@
-import Event from "../models/Event/even.model.js";
+import Event from "../models/Event/event.model.js";
 import { uploadToCloudinary } from "./media.controller.js";
 import cloudinary from "../utils/config/cloudinary.js";
+
 
 /**************************************************EVENT CONTROLLERS*************************************************/
 
@@ -154,37 +155,88 @@ export const updateEvent = async (req, res) => {
  * @access Admin
  */
 export const deleteEvent = async (req, res) => {
-  try {
-    const event = await Event.findById(req.params.id);
-    if (!event) return res.status(404).json({ message: "Event not found" });
+  // try {
+  //   const eventId= req.params.id;
+  //   const event = await Event.findById(eventId);
+  //   if (!event) return res.status(404).json({ message: "Event not found" });
 
-    // Delete the image from Cloudinary if bannerImage exists
+  //   // Delete the image from Cloudinary if bannerImage exists
+  //   if (event.bannerImage) {
+  //     try {
+  //       const imageUrl = new URL(event.bannerImage);
+  //       const parts = imageUrl.pathname.split('/');
+  //       const uploadIndex = parts.indexOf('upload');
+  //       const filePathParts = parts.slice(uploadIndex + 1);
+
+  //       const filteredParts = filePathParts.filter(part => !part.startsWith('v'));
+  //       const fileNameWithExt = filteredParts.pop();
+
+  //       const publicId = [...filteredParts, fileNameWithExt.substring(0, fileNameWithExt.lastIndexOf('.'))].join('/');
+
+  //       const result = await cloudinary.uploader.destroy(publicId);
+  //       if (result.result !== "ok") {
+  //         console.warn("Cloudinary deletion warning:", result);
+  //       } else {
+  //         console.log("Image deleted from Cloudinary:", publicId);
+  //       }
+  //     } catch (cloudErr) {
+  //       console.error("Error deleting image from Cloudinary:", cloudErr);
+  //     }
+  //   }
+  //   await Event.findByIdAndDelete(event._id);
+
+  //   res.status(200).json({ message: "Event and banner image deleted" });
+  // } catch (error) {
+  //   console.error("Delete Event Error:", error);
+  //   res.status(500).json({ message: "Failed to delete event", error });
+  // }
+
+  try {
+    const eventId = req.params.id;
+    const event = await Event.findById(eventId);
+
+    if (!event) {
+      return res.status(404).json({ message: "Event not found" });
+    }
+
+    // Extract Cloudinary public_id if bannerImage exists
+    let publicId = null;
     if (event.bannerImage) {
       try {
         const imageUrl = new URL(event.bannerImage);
         const parts = imageUrl.pathname.split('/');
         const uploadIndex = parts.indexOf('upload');
         const filePathParts = parts.slice(uploadIndex + 1);
-
         const filteredParts = filePathParts.filter(part => !part.startsWith('v'));
         const fileNameWithExt = filteredParts.pop();
 
-        const publicId = [...filteredParts, fileNameWithExt.substring(0, fileNameWithExt.lastIndexOf('.'))].join('/');
-
-        const result = await cloudinary.uploader.destroy(publicId);
-
-        if (result.result !== "ok") {
-          console.warn("Cloudinary deletion warning:", result);
-        } else {
-          console.log("Image deleted from Cloudinary:", publicId);
-        }
-      } catch (cloudErr) {
-        console.error("Error deleting image from Cloudinary:", cloudErr);
+        publicId = [...filteredParts, fileNameWithExt.substring(0, fileNameWithExt.lastIndexOf('.'))].join('/');
+      } catch (err) {
+        console.warn("Failed to parse Cloudinary URL:", err.message);
       }
     }
+
+    // Delete event from database
     await Event.findByIdAndDelete(event._id);
 
-    res.status(200).json({ message: "Event and banner image deleted" });
+    // Delete Cloudinary image in the background (non-blocking)
+    if (publicId) {
+      (async () => {
+        try {
+          const result = await cloudinary.uploader.destroy(publicId);
+          if (result?.result === "ok" || result?.result === "not found") {
+            console.log("Cloudinary image deleted:", publicId);
+          } else {
+            console.warn("Cloudinary deletion issue:", result);
+          }
+        } catch (err){
+           console.warn("Background Cloudinary deletion failed:", err?.message || JSON.stringify(err, null, 2) || err);
+        }
+      })();
+    }
+
+    // Send success response immediately
+    res.status(200).json({ message: "Event deleted successfully" });
   } catch (error) {
     console.error("Delete Event Error:", error);
     res.status(500).json({ message: "Failed to delete event", error });
