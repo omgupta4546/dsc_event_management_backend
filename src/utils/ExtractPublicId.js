@@ -24,7 +24,6 @@ export const extractPublicId = (url) => {
 
     // Rebuild the full public_id (including folder, e.g. event_images/xyz)
     const publicId = [...filteredParts, fileNameWithoutExt].join('/');
-
     return publicId;
   } catch (error) {
     console.error('❌ Error extracting Cloudinary public_id:', error);

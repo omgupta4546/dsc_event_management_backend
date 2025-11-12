@@ -1,7 +1,6 @@
 import Event from "../models/Event/event.model.js";
 import { uploadToCloudinary } from "./media.controller.js";
 import cloudinary from "../utils/config/cloudinary.js";
-import { extractPublicId } from "../utils/ExtractPublicId.js";
 
 
 /**************************************************EVENT CONTROLLERS*************************************************/
@@ -120,7 +119,7 @@ export const updateEvent = async (req, res) => {
     if (!event) return res.status(404).json({ message: "Event not found" });
 
     const updates = { ...req.body }; // contains text fields
-    const publicId=extractPublicId(event?.bannerImage);
+const publicId = event?.bannerImage ? extractPublicId(event.bannerImage) : null;
 if (req.file) {
       if (publicId){
         try {
@@ -136,7 +135,7 @@ if (req.file) {
       }
 
       // Upload new image to Cloudinary
-      const uploadResult = await uploadToCloudinary(req.file.buffer, "event_banners");
+      const uploadResult = await uploadToCloudinary(req.file.buffer, "image");
       updates.bannerImage = uploadResult.secure_url;
       updates.bannerImagePublicId = uploadResult.public_id; // Store new public_id
     } else {
