@@ -124,9 +124,9 @@ export const updateEvent = async (req, res) => {
 if (req.file) {
       if (publicId){
         try {
-          const result = await cloudinary.uploader.destroy(event.bannerImagePublicId);
+          const result = await cloudinary.uploader.destroy(publicId);
           if (result?.result === "ok" || result?.result === "not found") {
-            console.log(`Old banner image deleted: ${event.bannerImagePublicId}`);
+            console.log(`Old banner image deleted: ${publicId}`);
           } else {
             console.warn(`Cloudinary deletion issue:`, result);
           }
