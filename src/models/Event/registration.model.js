@@ -32,6 +32,20 @@ const registrationSchema = new mongoose.Schema({
      */
     status: { type: String, enum: ["registered", "canceled"], default: "registered" },
 
+    paymentStatus: {
+        type: String,
+        enum: ["free", "pending", "approved", "rejected"],
+        default: "free"
+    },
+
+    amount: { type: Number, default: 0 },
+
+    paymentScreenshot: { type: String },
+
+    paymentScreenshotPublicId: { type: String },
+
+    adminNote: { type: String },
+
     /**
      * @field registeredAt
      * @type {Date}
@@ -42,4 +56,3 @@ const registrationSchema = new mongoose.Schema({
 });
 
 export default mongoose.model("Registration", registrationSchema);
-

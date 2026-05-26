@@ -15,9 +15,25 @@ const handleContactRequest = async(req, res) => {
     try {
       const {name, message, email, branch, year} = req.body;
 
+      if (!name || !message || !email || !branch || !year) {
+        return res.status(400).json({
+          success: false,
+          message: 'Please fill all contact form fields.',
+        });
+      }
+
+      const adminEmail = process.env.ADMIN_EMAIL || process.env.EMAIL_USER;
+
+      if (!process.env.EMAIL_USER || !process.env.EMAIL_PASS || !adminEmail) {
+        return res.status(500).json({
+          success: false,
+          message: 'Email service is not configured.',
+        });
+      }
+
       const mailOptions = {
         from: process.env.EMAIL_USER,
-        to: process.env.ADMIN_EMAIL,
+        to: adminEmail,
         subject: 'New Contact information',
         html: `
              <h1>New Contact Us Form Submission</h1>
