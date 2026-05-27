@@ -13,7 +13,7 @@ import { extractPublicId } from "../utils/ExtractPublicId.js";
  */
 export const createEvent = async (req, res) => {
   try {
-    const { title, description, startDate, endDate, location } = req.body;
+    const { title, description, startDate, endDate, location, fee, upiId } = req.body;
 
     // Validate dates
     if (new Date(endDate) < new Date(startDate)) {
@@ -34,6 +34,8 @@ export const createEvent = async (req, res) => {
       startDate,
       endDate,
       location,
+      fee: Number(fee) || 0,
+      upiId,
       bannerImage: bannerImageUrl,
       createdBy: req.user._id,
     });
@@ -69,6 +71,9 @@ export const getEvents = async (req, res) => {
       title: event.title,
       description: event.description,
       image: event.image || event.bannerImage || "",
+      fee: event.fee || 0,
+      upiId: event.upiId || "",
+      qrImage: event.qrImage || "",
       startDate: event.startDate.toISOString(),
       endDate: event.endDate.toISOString(),
       createdBy: event.createdBy,
@@ -98,6 +103,9 @@ export const getEventById = async (req, res) => {
       startDate: event.startDate.toISOString(),
       endDate: event.endDate.toISOString(),
       image: event.image || event.bannerImage || "",
+      fee: event.fee || 0,
+      upiId: event.upiId || "",
+      qrImage: event.qrImage || "",
     };
 
     res.status(200).json(formattedEvent);
@@ -149,6 +157,10 @@ if (req.file) {
       if (new Date(updates.endDate) < new Date(updates.startDate)) {
         return res.status(400).json({ message: "End date cannot be before start date" });
       }
+    }
+
+    if (updates.fee !== undefined) {
+      updates.fee = Number(updates.fee) || 0;
     }
 
     Object.assign(event, updates);
@@ -256,4 +268,3 @@ export const deleteEvent = async (req, res) => {
     res.status(500).json({ message: "Failed to delete event", error });
   }
 };
-

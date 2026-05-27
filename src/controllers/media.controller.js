@@ -8,11 +8,11 @@ import streamifier from "streamifier";
  * @param {Buffer} fileBuffer
  * @param {String} resourceType - "image" or "video"
  */
-export const uploadToCloudinary = (fileBuffer, resourceType) => {
+export const uploadToCloudinary = (fileBuffer, resourceType, folder) => {
   return new Promise((resolve, reject) => {
     const stream = cloudinary.uploader.upload_stream(
       {
-        folder: resourceType === "video" ? "event_videos" : "event_images",
+        folder: folder || (resourceType === "video" ? "event_videos" : "event_images"),
         resource_type: resourceType,
       },
       (error, result) => {
@@ -121,7 +121,6 @@ export const getAllMedia = async (req, res) => {
     res.status(500).json({ message: "Failed to fetch all media", error });
   }
 };
-
 
 
 

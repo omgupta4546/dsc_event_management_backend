@@ -52,6 +52,14 @@ const eventSchema = new mongoose.Schema({
      */
     bannerImage: { type: String },
 
+    fee: { type: Number, default: 0, min: 0 },
+
+    upiId: { type: String },
+
+    qrImage: { type: String },
+
+    qrImagePublicId: { type: String },
+
     /**
      * @field createdBy
      * @type {ObjectId}
@@ -235,4 +243,3 @@ eventSchema.pre("findByIdAndDelete", async function (next) {
 });
 
 export default mongoose.model("Event", eventSchema);
-
