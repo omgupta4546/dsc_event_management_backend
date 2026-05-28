@@ -5,7 +5,7 @@ import bcrypt from "bcryptjs";
 import jwt from "jsonwebtoken";
 import streamifier from "streamifier";
 
-const uploadTeamImageToCloudinary = (fileBuffer) => {
+export const uploadTeamImageToCloudinary = (fileBuffer) => {
   return new Promise((resolve, reject) => {
     const stream = cloudinary.uploader.upload_stream(
       {

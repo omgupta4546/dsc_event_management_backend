@@ -122,6 +122,131 @@ export const getAllMedia = async (req, res) => {
   }
 };
 
+/**
+ * @desc Edit/Update a media item
+ * @route PUT /api/media/:id
+ * @access Admin
+ */
+export const updateMedia = async (req, res) => {
+  try {
+    const { id } = req.params;
+    const { title, eventId } = req.body;
+
+    let mediaItem = await Gallery.findById(id);
+    let isVideo = false;
+    let Model = Gallery;
+
+    if (!mediaItem) {
+      mediaItem = await Video.findById(id);
+      isVideo = true;
+      Model = Video;
+    }
+
+    if (!mediaItem) {
+      return res.status(404).json({ message: "Media item not found" });
+    }
+
+    // Update fields if provided
+    if (title !== undefined) mediaItem.title = title;
+    if (eventId !== undefined) mediaItem.eventId = eventId;
+
+    // Handle file replacement if uploaded
+    if (req.file?.buffer) {
+      const isNewVideo = req.file.mimetype.startsWith("video/");
+      const resourceType = isNewVideo ? "video" : "image";
+
+      const uploadResult = await uploadToCloudinary(req.file.buffer, resourceType);
+
+      // Delete the old file from Cloudinary
+      if (mediaItem.public_id) {
+        try {
+          await cloudinary.uploader.destroy(mediaItem.public_id, {
+            resource_type: isVideo ? "video" : "image",
+          });
+        } catch (error) {
+          console.warn("Failed to delete old media from Cloudinary:", error?.message || error);
+        }
+      }
+
+      if ((resourceType === "video") === isVideo) {
+        // Same type, just update url and public_id
+        mediaItem.url = uploadResult.secure_url;
+        mediaItem.public_id = uploadResult.public_id;
+        await mediaItem.save();
+      } else {
+        // Type changed: delete from old collection, create in the new collection
+        await Model.findByIdAndDelete(id);
+
+        const newDocData = {
+          eventId: eventId || mediaItem.eventId,
+          title: title || mediaItem.title || "Untitled",
+          url: uploadResult.secure_url,
+          public_id: uploadResult.public_id,
+        };
+
+        let newMedia;
+        if (resourceType === "video") {
+          newMedia = await Video.create(newDocData);
+        } else {
+          newMedia = await Gallery.create(newDocData);
+        }
+        return res.status(200).json({ message: "Media updated successfully (type changed)", data: newMedia });
+      }
+    } else {
+      await mediaItem.save();
+    }
+
+    res.status(200).json({ message: "Media updated successfully", data: mediaItem });
+  } catch (error) {
+    console.error("Update media error:", error);
+    res.status(500).json({ message: "Failed to update media", error: error.message });
+  }
+};
+
+/**
+ * @desc Delete a media item
+ * @route DELETE /api/media/:id
+ * @access Admin
+ */
+export const deleteMedia = async (req, res) => {
+  try {
+    const { id } = req.params;
+
+    let mediaItem = await Gallery.findById(id);
+    let isVideo = false;
+    let Model = Gallery;
+
+    if (!mediaItem) {
+      mediaItem = await Video.findById(id);
+      isVideo = true;
+      Model = Video;
+    }
+
+    if (!mediaItem) {
+      return res.status(404).json({ message: "Media item not found" });
+    }
+
+    // Delete from Cloudinary
+    if (mediaItem.public_id) {
+      try {
+        await cloudinary.uploader.destroy(mediaItem.public_id, {
+          resource_type: isVideo ? "video" : "image",
+        });
+      } catch (error) {
+        console.warn("Failed to delete media from Cloudinary:", error?.message || error);
+      }
+    }
+
+    // Delete from DB
+    await Model.findByIdAndDelete(id);
+
+    res.status(200).json({ message: "Media deleted successfully" });
+  } catch (error) {
+    console.error("Delete media error:", error);
+    res.status(500).json({ message: "Failed to delete media", error: error.message });
+  }
+};
+
 
 
 
