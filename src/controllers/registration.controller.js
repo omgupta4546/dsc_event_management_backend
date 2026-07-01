@@ -1,6 +1,8 @@
 import Registration from "../models/Event/registration.model.js";
 import Event from "../models/Event/event.model.js";
 import { uploadToCloudinary } from "./media.controller.js";
+import Razorpay from "razorpay";
+import crypto from "crypto";
 
 /**
  * @desc Register user for an event
@@ -148,3 +150,108 @@ export const cancelRegistration = async (req, res) => {
     res.status(500).json({ message: "Failed to cancel registration", error });
   }
 };
+
+/**
+ * @desc Create a Razorpay order for paid registration
+ * @route POST /api/registration/create-order/:id
+ * @access User
+ */
+export const createRazorpayOrder = async (req, res) => {
+  try {
+    const { id } = req.params;
+    const userId = req.user._id;
+
+    // Check duplicate registration
+    const exists = await Registration.findOne({ eventId: id, userId });
+    if (exists) return res.status(400).json({ message: "Already registered for this event" });
+
+    const event = await Event.findById(id);
+    if (!event) return res.status(404).json({ message: "Event not found" });
+
+    if ((event.fee || 0) <= 0) {
+      return res.status(400).json({ message: "This event is free. Use normal registration." });
+    }
+
+    if (!process.env.RAZORPAY_KEY_ID || !process.env.RAZORPAY_KEY_SECRET) {
+      return res.status(500).json({ message: "Razorpay credentials are not configured on the server" });
+    }
+
+    const razorpay = new Razorpay({
+      key_id: process.env.RAZORPAY_KEY_ID,
+      key_secret: process.env.RAZORPAY_KEY_SECRET,
+    });
+
+    const options = {
+      amount: Math.round(event.fee * 100), // Razorpay expects amount in paise
+      currency: "INR",
+      receipt: `rcpt_${Date.now()}_${String(userId).slice(-6)}`,
+    };
+
+    const order = await razorpay.orders.create(options);
+
+    res.status(201).json({
+      order,
+      razorpayKeyId: process.env.RAZORPAY_KEY_ID,
+    });
+  } catch (error) {
+    console.error("Razorpay Order Creation Error:", error);
+    res.status(500).json({ message: "Failed to create Razorpay order", error: error.message });
+  }
+};
+
+/**
+ * @desc Verify Razorpay payment and register user for event
+ * @route POST /api/registration/verify-payment/:id
+ * @access User
+ */
+export const verifyRazorpayPayment = async (req, res) => {
+  try {
+    const { id } = req.params; // eventId
+    const userId = req.user._id;
+    const {
+      razorpay_order_id,
+      razorpay_payment_id,
+      razorpay_signature,
+    } = req.body;
+
+    if (!razorpay_order_id || !razorpay_payment_id || !razorpay_signature) {
+      return res.status(400).json({ message: "Payment details are incomplete" });
+    }
+
+    // Verify cryptographic signature
+    const sign = razorpay_order_id + "|" + razorpay_payment_id;
+    const expectedSign = crypto
+      .createHmac("sha256", process.env.RAZORPAY_KEY_SECRET)
+      .update(sign.toString())
+      .digest("hex");
+
+    if (expectedSign !== razorpay_signature) {
+      return res.status(400).json({ message: "Transaction verification failed (Invalid signature)" });
+    }
+
+    // Double check duplicate registration
+    const exists = await Registration.findOne({ eventId: id, userId });
+    if (exists) return res.status(400).json({ message: "Already registered for this event" });
+
+    const event = await Event.findById(id);
+    if (!event) return res.status(404).json({ message: "Event not found" });
+
+    const registration = await Registration.create({
+      eventId: id,
+      userId,
+      paymentStatus: "approved", // auto approved on successful razorpay payment
+      amount: event.fee,
+      razorpayOrderId: razorpay_order_id,
+      razorpayPaymentId: razorpay_payment_id,
+      razorpaySignature: razorpay_signature,
+    });
+
+    res.status(201).json({
+      message: "Payment verified successfully. You are now registered!",
+      registration,
+    });
+  } catch (error) {
+    res.status(500).json({ message: "Payment verification failed", error: error.message });
+  }
+};
+
