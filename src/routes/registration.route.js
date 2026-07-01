@@ -8,6 +8,8 @@ import {
   cancelRegistration,
   getRegistrationsByUserId,
   updatePaymentStatus,
+  createRazorpayOrder,
+  verifyRazorpayPayment,
 } from "../controllers/registration.controller.js";
 
 const router = express.Router();
@@ -15,6 +17,8 @@ const router = express.Router();
 
 router.post("/register/:id", protect, registerForEvent);
 router.post("/register-paid/:id", protect, upload.single("paymentScreenshot"), registerForPaidEvent);
+router.post("/create-order/:id", protect, createRazorpayOrder);
+router.post("/verify-payment/:id", protect, verifyRazorpayPayment);
 router.get("/", protect, admin, getRegistrations); 
 router.get("/:id",protect,getRegistrationsByUserId);
 router.put("/:registrationId/payment-status", protect, admin, updatePaymentStatus);

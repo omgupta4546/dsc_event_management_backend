@@ -46,6 +46,12 @@ const registrationSchema = new mongoose.Schema({
 
     adminNote: { type: String },
 
+    razorpayOrderId: { type: String },
+
+    razorpayPaymentId: { type: String },
+
+    razorpaySignature: { type: String },
+
     /**
      * @field registeredAt
      * @type {Date}
