@@ -2,13 +2,13 @@ import nodemailer from 'nodemailer';
 import dotenv from 'dotenv';
 dotenv.config();
 const transporter = nodemailer.createTransport({
-  host: "smtp.gmail.com",
-  port: 465, // or 587
-  secure: true, // true for 465, false for 587
+  service: "gmail",
   auth: {
     user: process.env.EMAIL_USER,
     pass: process.env.EMAIL_PASS,
   },
+  connectionTimeout: 10000, // 10 seconds connection timeout
+  socketTimeout: 10000,     // 10 seconds socket timeout
 });
 
 const handleContactRequest = async(req, res) => {
