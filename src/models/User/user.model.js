@@ -62,7 +62,16 @@ const userSchema = new mongoose.Schema({
      * @required true
      * @description Academic year
      */
-    year: { type: Number, required: true }
+    year: { type: Number, required: true },
+
+    /**
+     * @field userType
+     * @type {String}
+     * @enum ["member", "ordinary"]
+     * @default "ordinary"
+     * @description Differentiates core DSC members (registered via team-signup) from ordinary users
+     */
+    userType: { type: String, enum: ["member", "ordinary"], default: "ordinary" }
 }, {
     timestamps: true // Automatically adds createdAt and updatedAt fields
 });

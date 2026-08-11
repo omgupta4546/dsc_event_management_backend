@@ -96,6 +96,7 @@ export const registerTeamMember = async (req, res) => {
       rollno,
       branch,
       year,
+      userType: "member",
     });
 
     const member = await TeamMember.create({
