@@ -7,8 +7,11 @@ import eventRoutes from "./routes/event.route.js";
 import registrationRoutes from "./routes/registration.route.js";
 import mediaRoutes from "./routes/media.route.js";
 import teamRoutes from "./routes/team.route.js";
+import attendanceRoutes from "./routes/attendance.route.js";
 import cookieParser from 'cookie-parser';
 import cors from "cors";
+import User from "./models/User/user.model.js";
+import TeamMember from "./models/Team/team.model.js";
 
 dotenv.config();
 const app = express();
@@ -38,7 +41,26 @@ app.use(cookieParser());
 
 // Connect MongoDB
 mongoose.connect(process.env.MONGO_URI)
-  .then(() => console.log("MongoDB connected"))
+  .then(async () => {
+    console.log("MongoDB connected");
+
+    // One-time migration: mark existing TeamMember-linked users as "member"
+    try {
+      const teamMembers = await TeamMember.find({ userId: { $ne: null } }).select("userId");
+      const teamUserIds = teamMembers.map((m) => m.userId);
+      if (teamUserIds.length > 0) {
+        const result = await User.updateMany(
+          { _id: { $in: teamUserIds }, userType: { $ne: "member" } },
+          { $set: { userType: "member" } }
+        );
+        if (result.modifiedCount > 0) {
+          console.log(`Migration: Updated ${result.modifiedCount} existing team members to userType "member"`);
+        }
+      }
+    } catch (migrationErr) {
+      console.warn("Migration warning:", migrationErr.message);
+    }
+  })
   .catch(err => console.error("MongoDB connection error", err));
 
 
@@ -49,5 +71,8 @@ app.use("/api/registration", registrationRoutes);
 app.use("/api/media", mediaRoutes);
 app.use("/api/team", teamRoutes);
 app.use('/api/contact', contactRouter);
+app.use("/api/attendance", attendanceRoutes);
+
 const PORT = process.env.PORT || 5000;
 app.listen(PORT, () => console.log(`Server running on port ${PORT}`));
+

@@ -85,7 +85,7 @@ export const loginUser = async (req, res) => {
     );
 
     // Send token in HTTP-only cookie
-    await res.cookie("token", token, {
+    res.cookie("token", token, {
       httpOnly: true,
       secure: true,
       sameSite: "none",
@@ -111,12 +111,11 @@ export const loginUser = async (req, res) => {
 
 export const logoutUser = async (req, res) => {
   try {
-   await res.cookie("token", "", {
+   res.clearCookie("token", {
       httpOnly: true,
       secure: true,
       sameSite: "none",
       path: "/",
-      expires: new Date(0),
     });
 
     res.status(200).json({ message: "Logout successful" });
@@ -235,3 +234,31 @@ export const updateUserProfile = async (req, res) => {
   }
 };
 
+/**
+ * @desc Get all users (Admin only) — for QR code PDF generation
+ * @route GET /api/users/all
+ * @access Admin
+ */
+export const getAllUsers = async (req, res) => {
+  try {
+    const { type } = req.query; // "member", "ordinary", or undefined for all
+
+    const query = {};
+    if (type === "member" || type === "ordinary") {
+      query.userType = type;
+    }
+
+    const users = await User.find(query)
+      .select("name email rollno branch year userType")
+      .sort({ userType: 1, name: 1 });
+
+    res.status(200).json({
+      success: true,
+      users,
+      total: users.length,
+    });
+  } catch (error) {
+    console.error("Get all users error:", error);
+    res.status(500).json({ message: "Failed to fetch users", error: error.message });
+  }
+};
