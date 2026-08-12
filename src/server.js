@@ -15,6 +15,7 @@ import TeamMember from "./models/Team/team.model.js";
 
 dotenv.config();
 const app = express();
+app.set("trust proxy", 1);
 
 const allowedOrigins = [
   "https://developer-students-club.onrender.com",
