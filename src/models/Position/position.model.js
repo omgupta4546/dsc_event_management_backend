@@ -57,6 +57,10 @@ const positionSchema = new mongoose.Schema(
       default: "",
       trim: true,
     },
+    eligibleYears: {
+      type: [Number], // e.g. [1, 2] means 1st and 2nd year. Empty [] means all years eligible.
+      default: [],
+    },
     requirements: {
       type: [String],
       default: [],

@@ -91,6 +91,7 @@ export const createPosition = async (req, res) => {
       deadline,
       isOpen,
       whatsappLink,
+      eligibleYears,
     } = req.body;
 
     if (!title) {
@@ -111,12 +112,19 @@ export const createPosition = async (req, res) => {
       ? responsibilities.split("\n").map((r) => r.trim()).filter(Boolean)
       : [];
 
+    const formattedEligibleYears = Array.isArray(eligibleYears)
+      ? eligibleYears.map((y) => Number(y)).filter((y) => !isNaN(y) && y >= 1 && y <= 4)
+      : typeof eligibleYears === "string" && eligibleYears.trim()
+      ? eligibleYears.split(",").map((y) => Number(y.trim())).filter((y) => !isNaN(y) && y >= 1 && y <= 4)
+      : [];
+
     const newPosition = await Position.create({
       title: title.trim(),
       domain: chosenDomain,
       department: chosenDomain,
       type: type || "Core Member",
       whatsappLink: whatsappLink ? whatsappLink.trim() : "",
+      eligibleYears: formattedEligibleYears,
       requirements: formattedRequirements,
       responsibilities: formattedResponsibilities,
       deadline: deadline ? new Date(deadline) : null,
@@ -156,6 +164,7 @@ export const updatePosition = async (req, res) => {
       deadline,
       isOpen,
       whatsappLink,
+      eligibleYears,
     } = req.body;
 
     if (title !== undefined) position.title = title.trim();
@@ -168,6 +177,14 @@ export const updatePosition = async (req, res) => {
     if (whatsappLink !== undefined) position.whatsappLink = whatsappLink.trim();
     if (deadline !== undefined) position.deadline = deadline ? new Date(deadline) : null;
     if (isOpen !== undefined) position.isOpen = Boolean(isOpen);
+
+    if (eligibleYears !== undefined) {
+      position.eligibleYears = Array.isArray(eligibleYears)
+        ? eligibleYears.map((y) => Number(y)).filter((y) => !isNaN(y) && y >= 1 && y <= 4)
+        : typeof eligibleYears === "string" && eligibleYears.trim()
+        ? eligibleYears.split(",").map((y) => Number(y.trim())).filter((y) => !isNaN(y) && y >= 1 && y <= 4)
+        : [];
+    }
 
     if (requirements !== undefined) {
       position.requirements = Array.isArray(requirements)
@@ -288,6 +305,24 @@ export const applyForPosition = async (req, res) => {
         success: false,
         message: "Name, email, roll number, branch, year, phone number, and LinkedIn URL are required",
       });
+    }
+
+    // Validate Academic Year Eligibility if specific years are set
+    if (position.eligibleYears && position.eligibleYears.length > 0) {
+      const studentYear = Number(year);
+      if (!position.eligibleYears.includes(studentYear)) {
+        const yearLabels = position.eligibleYears
+          .slice()
+          .sort((a, b) => a - b)
+          .map((y) => `${y}${y === 1 ? "st" : y === 2 ? "nd" : y === 3 ? "rd" : "th"} Year`)
+          .join(", ");
+        return res.status(400).json({
+          success: false,
+          message: `This position is only open for ${yearLabels}. Your selected academic year is ${studentYear}${
+            studentYear === 1 ? "st" : studentYear === 2 ? "nd" : studentYear === 3 ? "rd" : "th"
+          } Year.`,
+        });
+      }
     }
 
     const normalizedEmail = email.trim().toLowerCase();
