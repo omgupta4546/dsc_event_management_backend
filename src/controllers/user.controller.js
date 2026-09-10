@@ -50,7 +50,16 @@ export const registerUser = async (req, res) => {
 
     res.status(201).json({
       message: "User registered successfully",
-      user: { id: user._id, name: user.name, email: user.email, role: user.role },
+      user: {
+        id: user._id,
+        name: user.name,
+        email: user.email,
+        role: user.role,
+        rollno: user.rollno,
+        branch: user.branch,
+        year: user.year,
+        userType: user.userType,
+      },
     });
   } catch (error) {
     console.error(error);
@@ -95,11 +104,125 @@ export const loginUser = async (req, res) => {
 
     res.status(200).json({
       message: "Login successful",
-      user: { id: user._id, name: user.name, email: user.email, role: user.role },
+      user: {
+        id: user._id,
+        name: user.name,
+        email: user.email,
+        role: user.role,
+        rollno: user.rollno,
+        branch: user.branch,
+        year: user.year,
+        userType: user.userType,
+      },
     });
   } catch (error) {
     console.error(error);
     res.status(500).json({ message: "Login failed", error });
+  }
+};
+
+/**
+ * @desc Google OAuth Login (Verify existing user or return 404 for signup)
+ * @route POST /api/users/google-login
+ */
+export const googleLogin = async (req, res) => {
+  try {
+    const { credential, email: directEmail, name: directName } = req.body;
+    let email = directEmail;
+    let name = directName;
+
+    if (credential) {
+      try {
+        const response = await fetch(`https://oauth2.googleapis.com/tokeninfo?id_token=${credential}`);
+        if (response.ok) {
+          const data = await response.json();
+          email = data.email;
+          name = data.name || name;
+        }
+      } catch (err) {
+        console.warn("Google tokeninfo fetch error:", err.message);
+      }
+
+      if (!email) {
+        try {
+          const base64Url = credential.split(".")[1];
+          const base64 = base64Url.replace(/-/g, "+").replace(/_/g, "/");
+          const jsonPayload = decodeURIComponent(
+            atob(base64)
+              .split("")
+              .map((c) => "%" + ("00" + c.charCodeAt(0).toString(16)).slice(-2))
+              .join("")
+          );
+          const decoded = JSON.parse(jsonPayload);
+          email = decoded.email;
+          name = decoded.name || name;
+        } catch (decodeErr) {
+          console.error("Token decode error:", decodeErr);
+        }
+      }
+    }
+
+    if (!email) {
+      return res.status(400).json({ message: "Could not retrieve email from Google" });
+    }
+
+    const normalizedEmail = email.toLowerCase().trim();
+    const user = await User.findOne({ email: normalizedEmail });
+
+    if (!user) {
+      return res.status(404).json({
+        message: "No account found with this Google email. Please complete Sign Up first!",
+        isNewUser: true,
+        googleData: { email: normalizedEmail, name: name || "" },
+      });
+    }
+
+    const token = jwt.sign(
+      { id: user._id, role: user.role },
+      process.env.JWT_SECRET,
+      { expiresIn: "2d" }
+    );
+
+    res.cookie("token", token, {
+      httpOnly: true,
+      secure: true,
+      sameSite: "none",
+      path: "/",
+      maxAge: 2 * 24 * 60 * 60 * 1000,
+    });
+
+    res.status(200).json({
+      message: "Google login successful",
+      user: {
+        id: user._id,
+        name: user.name,
+        email: user.email,
+        role: user.role,
+        rollno: user.rollno,
+        branch: user.branch,
+        year: user.year,
+        userType: user.userType,
+      },
+    });
+  } catch (error) {
+    console.error("Google login error:", error);
+    res.status(500).json({ message: "Google login failed", error: error.message });
+  }
+};
+
+/**
+ * @desc Check if email already exists
+ * @route POST /api/users/google-check
+ */
+export const googleCheck = async (req, res) => {
+  try {
+    const { email } = req.body;
+    if (!email) return res.status(400).json({ message: "Email required" });
+
+    const user = await User.findOne({ email: email.toLowerCase().trim() });
+    res.status(200).json({ exists: Boolean(user) });
+  } catch (error) {
+    res.status(500).json({ message: "Check failed", error: error.message });
   }
 };
 

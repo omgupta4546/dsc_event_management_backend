@@ -8,6 +8,7 @@ import registrationRoutes from "./routes/registration.route.js";
 import mediaRoutes from "./routes/media.route.js";
 import teamRoutes from "./routes/team.route.js";
 import attendanceRoutes from "./routes/attendance.route.js";
+import positionRoutes from "./routes/position.route.js";
 import cookieParser from 'cookie-parser';
 import cors from "cors";
 import User from "./models/User/user.model.js";
@@ -72,6 +73,7 @@ app.use("/api/media", mediaRoutes);
 app.use("/api/team", teamRoutes);
 app.use('/api/contact', contactRouter);
 app.use("/api/attendance", attendanceRoutes);
+app.use("/api/positions", positionRoutes);
 
 const PORT = process.env.PORT || 5000;
 app.listen(PORT, () => console.log(`Server running on port ${PORT}`));
