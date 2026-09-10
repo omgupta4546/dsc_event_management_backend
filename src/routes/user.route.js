@@ -1,5 +1,14 @@
 import express from "express";
-import { registerUser, loginUser, logoutUser, getUserProfile, updateUserProfile, getAllUsers } from "../controllers/user.controller.js";
+import {
+  registerUser,
+  loginUser,
+  logoutUser,
+  googleLogin,
+  googleCheck,
+  getUserProfile,
+  updateUserProfile,
+  getAllUsers,
+} from "../controllers/user.controller.js";
 import { protect, admin } from "../middlewares/auth.middleware.js";
 import upload from "../middlewares/multer.js";
 import { sendOTP, verifyOTP } from "../controllers/otp.controller.js";
@@ -9,6 +18,8 @@ const router = express.Router();
 
 router.post("/register", registerUser);
 router.post("/login", loginUser);
+router.post("/google-login", googleLogin);
+router.post("/google-check", googleCheck);
 router.post("/logout", logoutUser);
 router.get("/profile", protect, getUserProfile);
 router.put("/profile", protect, upload.single("profileImage"), updateUserProfile);
