@@ -36,7 +36,7 @@ export const registerUser = async (req, res) => {
     const token = jwt.sign(
       { id: user._id, role: user.role },
       process.env.JWT_SECRET,
-      { expiresIn: "2d" }
+      { expiresIn: "7d" }
     );
 
     // Set cookie
@@ -45,7 +45,7 @@ export const registerUser = async (req, res) => {
       secure: true,
       sameSite: "none",
       path: "/",
-      maxAge: 2 * 24 * 60 * 60 * 1000,
+      maxAge: 7 * 24 * 60 * 60 * 1000,
     });
 
     res.status(201).json({
@@ -90,7 +90,7 @@ export const loginUser = async (req, res) => {
     const token = jwt.sign(
       { id: user._id, role: user.role },
       process.env.JWT_SECRET,
-      { expiresIn: "2d" }
+      { expiresIn: "7d" }
     );
 
     // Send token in HTTP-only cookie
@@ -99,7 +99,7 @@ export const loginUser = async (req, res) => {
       secure: true,
       sameSite: "none",
       path: "/",
-      maxAge: 2 * 24 * 60 * 60 * 1000,
+      maxAge: 7 * 24 * 60 * 60 * 1000,
     });
 
     res.status(200).json({
@@ -180,7 +180,7 @@ export const googleLogin = async (req, res) => {
     const token = jwt.sign(
       { id: user._id, role: user.role },
       process.env.JWT_SECRET,
-      { expiresIn: "2d" }
+      { expiresIn: "7d" }
     );
 
     res.cookie("token", token, {
@@ -188,7 +188,7 @@ export const googleLogin = async (req, res) => {
       secure: true,
       sameSite: "none",
       path: "/",
-      maxAge: 2 * 24 * 60 * 60 * 1000,
+      maxAge: 7 * 24 * 60 * 60 * 1000,
     });
 
     res.status(200).json({

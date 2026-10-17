@@ -9,7 +9,10 @@ export const protect = async (req, res, next) => {
     // Read token from cookie
     const token = req.cookies?.token;
     if (!token) {
-      return res.status(401).json({ message: "Not authorized, no token found" });
+      return res.status(401).json({
+        message: "Not authorized, no token found. Please login again.",
+        errorCode: "NO_TOKEN",
+      });
     }
 
     // Verify token
@@ -24,8 +27,34 @@ export const protect = async (req, res, next) => {
 
     next();
   } catch (error) {
-    console.error("Auth error:", error);
-    res.status(401).json({ message: "Not authorized, invalid or expired token" });
+    console.error("Auth error:", error.name, error.message);
+
+    // Differentiate expired token from invalid token
+    if (error.name === "TokenExpiredError") {
+      // Clear the stale cookie so the browser doesn't keep sending it
+      res.clearCookie("token", {
+        httpOnly: true,
+        secure: true,
+        sameSite: "none",
+        path: "/",
+      });
+      return res.status(401).json({
+        message: "Session expired. Please login again.",
+        errorCode: "TOKEN_EXPIRED",
+      });
+    }
+
+    // Invalid signature / malformed token
+    res.clearCookie("token", {
+      httpOnly: true,
+      secure: true,
+      sameSite: "none",
+      path: "/",
+    });
+    return res.status(401).json({
+      message: "Invalid token. Please login again.",
+      errorCode: "TOKEN_INVALID",
+    });
   }
 };
 
