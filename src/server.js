@@ -25,13 +25,18 @@ const allowedOrigins = [
 
 const corsOptions = {
   origin: (origin, callback) => {
-    const isLocalViteOrigin = /^http:\/\/(localhost|127\.0\.0\.1|192\.168\.\d{1,3}\.\d{1,3}):5173$/.test(origin || "");
+    // Allow requests with no origin (like mobile apps, curl, server-to-server)
+    if (!origin) return callback(null, true);
 
-    if (!origin || allowedOrigins.includes(origin) || isLocalViteOrigin) {
+    const isLocalOrigin = /^http:\/\/(localhost|127\.0\.0\.1|192\.168\.\d{1,3}\.\d{1,3})(:\d+)?$/.test(origin);
+    const isVercelOrRender = /^https:\/\/.*(vercel\.app|onrender\.com)$/.test(origin);
+    const isExplicitlyAllowed = allowedOrigins.includes(origin);
+
+    if (isLocalOrigin || isVercelOrRender || isExplicitlyAllowed) {
       return callback(null, true);
     }
 
-    return callback(new Error("Not allowed by CORS"));
+    return callback(null, false);
   },
   credentials: true,
   methods: ["GET", "POST", "PUT", "DELETE", "OPTIONS"],

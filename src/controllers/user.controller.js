@@ -14,29 +14,44 @@ export const registerUser = async (req, res) => {
   try {
     const { name, email, password, rollno, branch, year } = req.body;
 
-    // Check if user already exists
-    const existingUser = await User.findOne({ email });
-    if (existingUser) {
-      return res.status(400).json({ message: "User already exists" });
+    if (!name || !email || !password || !rollno || !branch || !year) {
+      return res.status(400).json({ message: "All fields are required" });
+    }
+
+    const cleanEmail = email.toLowerCase().trim();
+    const cleanRollno = rollno.toString().trim();
+
+    // Check if user with this email already exists
+    const existingEmail = await User.findOne({ email: cleanEmail });
+    if (existingEmail) {
+      return res.status(400).json({ message: "An account with this email already exists. Please sign in." });
+    }
+
+    // Check if user with this roll number already exists
+    const existingRoll = await User.findOne({ rollno: cleanRollno });
+    if (existingRoll) {
+      return res.status(400).json({
+        message: `Roll number ${cleanRollno} is already registered (${existingRoll.email}). Please sign in using your registered email.`
+      });
     }
 
     // Hash password
     const hashedPassword = await bcrypt.hash(password, 10);
 
     const user = await User.create({
-      name,
-      email,
+      name: name.trim(),
+      email: cleanEmail,
       password: hashedPassword,
-      rollno,
-      branch,
-      year,
+      rollno: cleanRollno,
+      branch: branch.trim(),
+      year: Number(year),
     });
 
     // Create JWT token
     const token = jwt.sign(
       { id: user._id, role: user.role },
       process.env.JWT_SECRET,
-      { expiresIn: "2d" }
+      { expiresIn: "7d" }
     );
 
     // Set cookie
@@ -45,7 +60,7 @@ export const registerUser = async (req, res) => {
       secure: true,
       sameSite: "none",
       path: "/",
-      maxAge: 2 * 24 * 60 * 60 * 1000,
+      maxAge: 7 * 24 * 60 * 60 * 1000,
     });
 
     res.status(201).json({
@@ -62,8 +77,13 @@ export const registerUser = async (req, res) => {
       },
     });
   } catch (error) {
-    console.error(error);
-    res.status(500).json({ message: "Registration failed", error });
+    console.error("User registration error:", error);
+    if (error.code === 11000) {
+      const field = Object.keys(error.keyPattern || {})[0] || "field";
+      const fieldName = field === "rollno" ? "Roll number" : field === "email" ? "Email" : field;
+      return res.status(400).json({ message: `${fieldName} is already registered. Please sign in.` });
+    }
+    res.status(500).json({ message: error.message || "Registration failed", error: error.message });
   }
 };
 
@@ -76,8 +96,20 @@ export const loginUser = async (req, res) => {
   try {
     const { email, password } = req.body;
 
-    // Check user existence
-    const user = await User.findOne({ email });
+    if (!email || !password) {
+      return res.status(400).json({ message: "Email and password are required" });
+    }
+
+    const cleanEmail = email.toLowerCase().trim();
+
+    // Check user existence (case-insensitive fallback)
+    let user = await User.findOne({ email: cleanEmail });
+    if (!user) {
+      user = await User.findOne({
+        email: new RegExp(`^${cleanEmail.replace(/[-[\]{}()*+?.,\\^$|#\s]/g, "\\$&")}$`, "i"),
+      });
+    }
+
     if (!user)
       return res.status(400).json({ message: "Invalid email or password" });
 
@@ -90,7 +122,7 @@ export const loginUser = async (req, res) => {
     const token = jwt.sign(
       { id: user._id, role: user.role },
       process.env.JWT_SECRET,
-      { expiresIn: "2d" }
+      { expiresIn: "7d" }
     );
 
     // Send token in HTTP-only cookie
@@ -99,7 +131,7 @@ export const loginUser = async (req, res) => {
       secure: true,
       sameSite: "none",
       path: "/",
-      maxAge: 2 * 24 * 60 * 60 * 1000,
+      maxAge: 7 * 24 * 60 * 60 * 1000,
     });
 
     res.status(200).json({
@@ -180,7 +212,7 @@ export const googleLogin = async (req, res) => {
     const token = jwt.sign(
       { id: user._id, role: user.role },
       process.env.JWT_SECRET,
-      { expiresIn: "2d" }
+      { expiresIn: "7d" }
     );
 
     res.cookie("token", token, {
@@ -188,7 +220,7 @@ export const googleLogin = async (req, res) => {
       secure: true,
       sameSite: "none",
       path: "/",
-      maxAge: 2 * 24 * 60 * 60 * 1000,
+      maxAge: 7 * 24 * 60 * 60 * 1000,
     });
 
     res.status(200).json({

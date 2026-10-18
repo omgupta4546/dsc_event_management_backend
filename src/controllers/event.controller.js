@@ -74,14 +74,14 @@ export const getEvents = async (req, res) => {
       fee: event.fee || 0,
       upiId: event.upiId || "",
       qrImage: event.qrImage || "",
-      startDate: event.startDate.toISOString(),
-      endDate: event.endDate.toISOString(),
+      startDate: event.startDate ? new Date(event.startDate).toISOString() : new Date().toISOString(),
+      endDate: event.endDate ? new Date(event.endDate).toISOString() : new Date().toISOString(),
       createdBy: event.createdBy,
     }));
 
     res.status(200).json(formattedEvents);
   } catch (error) {
-    res.status(500).json({ message: "Failed to fetch events", error });
+    res.status(500).json({ message: "Failed to fetch events", error: error.message });
   }
 };
 
@@ -100,8 +100,8 @@ export const getEventById = async (req, res) => {
     // Ensure formatted dates
     const formattedEvent = {
       ...event.toObject(),
-      startDate: event.startDate.toISOString(),
-      endDate: event.endDate.toISOString(),
+      startDate: event.startDate ? new Date(event.startDate).toISOString() : new Date().toISOString(),
+      endDate: event.endDate ? new Date(event.endDate).toISOString() : new Date().toISOString(),
       image: event.image || event.bannerImage || "",
       fee: event.fee || 0,
       upiId: event.upiId || "",
@@ -110,7 +110,7 @@ export const getEventById = async (req, res) => {
 
     res.status(200).json(formattedEvent);
   } catch (error) {
-    res.status(500).json({ message: "Failed to fetch event", error });
+    res.status(500).json({ message: "Failed to fetch event", error: error.message });
   }
 };
 
