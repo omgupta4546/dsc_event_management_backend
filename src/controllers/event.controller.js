@@ -13,7 +13,7 @@ import { extractPublicId } from "../utils/ExtractPublicId.js";
  */
 export const createEvent = async (req, res) => {
   try {
-    const { title, description, startDate, endDate, location, fee, upiId } = req.body;
+    const { title, description, startDate, endDate, location, fee, upiId, whatsappLink } = req.body;
 
     // Validate dates
     if (new Date(endDate) < new Date(startDate)) {
@@ -36,6 +36,7 @@ export const createEvent = async (req, res) => {
       location,
       fee: Number(fee) || 0,
       upiId,
+      whatsappLink: whatsappLink ? whatsappLink.trim() : "",
       bannerImage: bannerImageUrl,
       createdBy: req.user._id,
     });
@@ -74,6 +75,7 @@ export const getEvents = async (req, res) => {
       fee: event.fee || 0,
       upiId: event.upiId || "",
       qrImage: event.qrImage || "",
+      whatsappLink: event.whatsappLink || "",
       startDate: event.startDate ? new Date(event.startDate).toISOString() : new Date().toISOString(),
       endDate: event.endDate ? new Date(event.endDate).toISOString() : new Date().toISOString(),
       createdBy: event.createdBy,
@@ -106,6 +108,7 @@ export const getEventById = async (req, res) => {
       fee: event.fee || 0,
       upiId: event.upiId || "",
       qrImage: event.qrImage || "",
+      whatsappLink: event.whatsappLink || "",
     };
 
     res.status(200).json(formattedEvent);
@@ -161,6 +164,10 @@ if (req.file) {
 
     if (updates.fee !== undefined) {
       updates.fee = Number(updates.fee) || 0;
+    }
+
+    if (updates.whatsappLink !== undefined) {
+      updates.whatsappLink = updates.whatsappLink ? updates.whatsappLink.trim() : "";
     }
 
     Object.assign(event, updates);
