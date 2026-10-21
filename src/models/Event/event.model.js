@@ -61,6 +61,13 @@ const eventSchema = new mongoose.Schema({
     qrImagePublicId: { type: String },
 
     /**
+     * @field whatsappLink
+     * @type {String}
+     * @description WhatsApp group link for registered students
+     */
+    whatsappLink: { type: String, trim: true, default: "" },
+
+    /**
      * @field createdBy
      * @type {ObjectId}
      * @ref User

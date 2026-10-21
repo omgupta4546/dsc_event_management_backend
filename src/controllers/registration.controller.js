@@ -31,7 +31,12 @@ export const registerForEvent = async (req, res) => {
       paymentStatus: "free",
       amount: 0,
     });
-    res.status(201).json({ message: "Congrats,You have registered successfully", registration });
+    res.status(201).json({
+      message: "Congrats,You have registered successfully",
+      registration,
+      whatsappLink: event.whatsappLink || "",
+      eventTitle: event.title,
+    });
   } catch (error) {
     res.status(500).json({ message: "Registration failed", error });
   }
@@ -70,6 +75,8 @@ export const registerForPaidEvent = async (req, res) => {
     res.status(201).json({
       message: "Registration submitted. Payment verification is pending.",
       registration,
+      whatsappLink: event.whatsappLink || "",
+      eventTitle: event.title,
     });
   } catch (error) {
     res.status(500).json({ message: "Paid registration failed", error: error.message });
@@ -85,7 +92,7 @@ export const getRegistrationsByUserId = async (req, res) => {
   try {
     const registrations = await Registration.find({ userId: req.params.id})
       .populate("userId", "name email rollno branch year")
-      .populate("eventId", "title description startDate endDate bannerImage fee upiId"); // populate event info
+      .populate("eventId", "title description startDate endDate bannerImage fee upiId whatsappLink"); // populate event info
 
     res.status(200).json({ registrations });
   } catch (error) {
@@ -103,7 +110,7 @@ export const getRegistrations = async (req, res) => {
   try {
     const registrations = await Registration.find()
       .populate("userId", "name email rollno branch year")
-      .populate("eventId", "title startDate endDate image fee upiId"); // include event info
+      .populate("eventId", "title startDate endDate image bannerImage fee upiId whatsappLink"); // include event info
 
     res.status(200).json({ registrations });
   } catch (error) {
@@ -249,6 +256,8 @@ export const verifyRazorpayPayment = async (req, res) => {
     res.status(201).json({
       message: "Payment verified successfully. You are now registered!",
       registration,
+      whatsappLink: event.whatsappLink || "",
+      eventTitle: event.title,
     });
   } catch (error) {
     res.status(500).json({ message: "Payment verification failed", error: error.message });
