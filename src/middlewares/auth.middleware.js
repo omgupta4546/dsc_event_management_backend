@@ -6,8 +6,13 @@ import User from "../models/User/user.model.js";
  */
 export const protect = async (req, res, next) => {
   try {
-    // Read token from cookie
-    const token = req.cookies?.token;
+    // Read token from cookie or Authorization header
+    let token = req.cookies?.token;
+
+    if (!token && req.headers.authorization && req.headers.authorization.startsWith("Bearer ")) {
+      token = req.headers.authorization.split(" ")[1];
+    }
+
     if (!token) {
       return res.status(401).json({
         message: "Not authorized, no token found. Please login again.",
@@ -29,15 +34,18 @@ export const protect = async (req, res, next) => {
   } catch (error) {
     console.error("Auth error:", error.name, error.message);
 
+    const isSecure = req.secure || req.headers["x-forwarded-proto"] === "https";
+
+    // Clear the stale cookie if present
+    res.clearCookie("token", {
+      httpOnly: true,
+      secure: isSecure,
+      sameSite: isSecure ? "none" : "lax",
+      path: "/",
+    });
+
     // Differentiate expired token from invalid token
     if (error.name === "TokenExpiredError") {
-      // Clear the stale cookie so the browser doesn't keep sending it
-      res.clearCookie("token", {
-        httpOnly: true,
-        secure: true,
-        sameSite: "none",
-        path: "/",
-      });
       return res.status(401).json({
         message: "Session expired. Please login again.",
         errorCode: "TOKEN_EXPIRED",
@@ -45,12 +53,6 @@ export const protect = async (req, res, next) => {
     }
 
     // Invalid signature / malformed token
-    res.clearCookie("token", {
-      httpOnly: true,
-      secure: true,
-      sameSite: "none",
-      path: "/",
-    });
     return res.status(401).json({
       message: "Invalid token. Please login again.",
       errorCode: "TOKEN_INVALID",
