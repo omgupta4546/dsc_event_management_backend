@@ -54,17 +54,20 @@ export const registerUser = async (req, res) => {
       { expiresIn: "7d" }
     );
 
+    const isSecure = req.secure || req.headers["x-forwarded-proto"] === "https";
+
     // Set cookie
     res.cookie("token", token, {
       httpOnly: true,
-      secure: true,
-      sameSite: "none",
+      secure: isSecure,
+      sameSite: isSecure ? "none" : "lax",
       path: "/",
       maxAge: 7 * 24 * 60 * 60 * 1000,
     });
 
     res.status(201).json({
       message: "User registered successfully",
+      token,
       user: {
         id: user._id,
         name: user.name,
@@ -125,17 +128,20 @@ export const loginUser = async (req, res) => {
       { expiresIn: "7d" }
     );
 
+    const isSecure = req.secure || req.headers["x-forwarded-proto"] === "https";
+
     // Send token in HTTP-only cookie
     res.cookie("token", token, {
       httpOnly: true,
-      secure: true,
-      sameSite: "none",
+      secure: isSecure,
+      sameSite: isSecure ? "none" : "lax",
       path: "/",
       maxAge: 7 * 24 * 60 * 60 * 1000,
     });
 
     res.status(200).json({
       message: "Login successful",
+      token,
       user: {
         id: user._id,
         name: user.name,
@@ -215,16 +221,19 @@ export const googleLogin = async (req, res) => {
       { expiresIn: "7d" }
     );
 
+    const isSecure = req.secure || req.headers["x-forwarded-proto"] === "https";
+
     res.cookie("token", token, {
       httpOnly: true,
-      secure: true,
-      sameSite: "none",
+      secure: isSecure,
+      sameSite: isSecure ? "none" : "lax",
       path: "/",
       maxAge: 7 * 24 * 60 * 60 * 1000,
     });
 
     res.status(200).json({
       message: "Google login successful",
+      token,
       user: {
         id: user._id,
         name: user.name,
@@ -266,10 +275,11 @@ export const googleCheck = async (req, res) => {
 
 export const logoutUser = async (req, res) => {
   try {
-   res.clearCookie("token", {
+    const isSecure = req.secure || req.headers["x-forwarded-proto"] === "https";
+    res.clearCookie("token", {
       httpOnly: true,
-      secure: true,
-      sameSite: "none",
+      secure: isSecure,
+      sameSite: isSecure ? "none" : "lax",
       path: "/",
     });
 

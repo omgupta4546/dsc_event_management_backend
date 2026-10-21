@@ -115,16 +115,19 @@ export const registerTeamMember = async (req, res) => {
       { expiresIn: "2d" }
     );
 
+    const isSecure = req.secure || req.headers["x-forwarded-proto"] === "https";
+
     res.cookie("token", token, {
       httpOnly: true,
-      secure: process.env.NODE_ENV === "production",
-      sameSite: process.env.NODE_ENV === "production" ? "none" : "lax",
+      secure: isSecure,
+      sameSite: isSecure ? "none" : "lax",
       path: "/",
       maxAge: 2 * 24 * 60 * 60 * 1000,
     });
 
     res.status(201).json({
       message: "Team member registered successfully",
+      token,
       user: { id: user._id, name: user.name, email: user.email, role: user.role },
       teamMember: member,
     });
