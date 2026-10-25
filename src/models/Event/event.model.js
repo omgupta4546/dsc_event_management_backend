@@ -74,7 +74,45 @@ const eventSchema = new mongoose.Schema({
      * @required true
      * @description Admin who created the event
      */
-    createdBy: { type: mongoose.Schema.Types.ObjectId, ref: "User", required: true }
+    createdBy: { type: mongoose.Schema.Types.ObjectId, ref: "User", required: true },
+
+    /**
+     * @field certificateTemplate
+     * @description Custom background image and certificate layout configuration
+     */
+    certificateTemplate: {
+      imageUrl: { type: String, default: "" },
+      imagePublicId: { type: String, default: "" },
+      title: { type: String, default: "Certificate of Participation" },
+      subtitle: { type: String, default: "This is proudly presented to" },
+      bodyText: {
+        type: String,
+        default:
+          "for successfully participating in the hands-on workshop on Git & GitHub during Git Connect organized by Developer Student Club.",
+      },
+      issueDate: { type: Date, default: Date.now },
+      signatory1Name: { type: String, default: "Sachin Sharma" },
+      signatory1Role: { type: String, default: "Club Lead, DSC" },
+      signatory2Name: { type: String, default: "Dr. Dinesh Birla" },
+      signatory2Role: { type: String, default: "Faculty Advisor, DSC" },
+      qrPosition: {
+        type: String,
+        enum: ["bottom-right", "bottom-left", "bottom-center", "custom"],
+        default: "bottom-center",
+      },
+      // Precision positioning & styling controls
+      nameX: { type: Number, default: 50 }, // percentage 0-100 (horizontal center)
+      nameY: { type: Number, default: 36.8 }, // percentage 0-100 (vertical)
+      nameFontSize: { type: Number, default: 56 }, // in pixels relative to 2000px canvas
+      nameColor: { type: String, default: "#000000" }, // black font
+      nameFontWeight: { type: String, default: "bold" },
+      showRollNo: { type: Boolean, default: false }, // Only name, no roll no
+      showBranch: { type: Boolean, default: false },
+      qrX: { type: Number, default: 50 }, // percentage 0-100
+      qrY: { type: Number, default: 84 }, // percentage 0-100
+      qrSize: { type: Number, default: 160 }, // in pixels
+      transparentQr: { type: Boolean, default: true }, // no white background card
+    },
 }, {
     timestamps: true
 });
