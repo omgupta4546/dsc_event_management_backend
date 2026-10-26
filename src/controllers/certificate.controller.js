@@ -48,8 +48,34 @@ export const generateBulkCertificates = async (req, res) => {
 
     let targetUserIds = [];
 
-    if (target === "attended") {
-      // Fetch users who attended this event
+    if (target === "attended" || target === "both_days") {
+      // Fetch users who attended BOTH days (all event dates: 22 & 23 Oct)
+      const ordinaryAttendances = await OrdinaryAttendance.find({ eventId }).select("userId date");
+      const memberAttendances = await MemberAttendance.find({ eventId, type: "event" }).select("userId date");
+
+      const allRecords = [...ordinaryAttendances, ...memberAttendances];
+      const distinctDates = Array.from(new Set(allRecords.map((r) => r.date))).sort();
+
+      const userDateMap = new Map();
+      for (const r of allRecords) {
+        const uid = r.userId.toString();
+        if (!userDateMap.has(uid)) userDateMap.set(uid, new Set());
+        userDateMap.get(uid).add(r.date);
+      }
+
+      // If multi-day event (distinctDates >= 2), require both days; otherwise 1 day
+      const requiredDaysCount = distinctDates.length >= 2 ? distinctDates.length : 1;
+      const eligibleUsers = [];
+
+      for (const [uid, dSet] of userDateMap.entries()) {
+        if (dSet.size >= requiredDaysCount) {
+          eligibleUsers.push(uid);
+        }
+      }
+
+      targetUserIds = eligibleUsers;
+    } else if (target === "attended_any") {
+      // Users who attended any day (1 or more days)
       const ordinaryAttendances = await OrdinaryAttendance.find({ eventId }).select("userId");
       const memberAttendances = await MemberAttendance.find({ eventId, type: "event" }).select("userId");
 
@@ -75,8 +101,8 @@ export const generateBulkCertificates = async (req, res) => {
 
     if (targetUserIds.length === 0) {
       return res.status(400).json({
-        message: target === "attended" 
-          ? "No attendance records found for this event" 
+        message: target === "attended" || target === "both_days"
+          ? "No students found who attended both days of this event (22 & 23 Oct)" 
           : "No eligible users found to generate certificates",
         totalEligible: 0,
         createdCount: 0,
@@ -182,9 +208,29 @@ export const getCertificatesByEvent = async (req, res) => {
     }
 
     // Get attendance & registration counts for dashboard stats
-    const ordCount = await OrdinaryAttendance.distinct("userId", { eventId });
-    const memCount = await MemberAttendance.distinct("userId", { eventId, type: "event" });
-    const attendedCount = new Set([...ordCount.map(String), ...memCount.map(String)]).size;
+    const ordRecords = await OrdinaryAttendance.find({ eventId }).select("userId date");
+    const memRecords = await MemberAttendance.find({ eventId, type: "event" }).select("userId date");
+    const allRecords = [...ordRecords, ...memRecords];
+    const distinctDates = Array.from(new Set(allRecords.map((r) => r.date))).sort();
+
+    const userDateMap = new Map();
+    for (const r of allRecords) {
+      const uid = r.userId.toString();
+      if (!userDateMap.has(uid)) userDateMap.set(uid, new Set());
+      userDateMap.get(uid).add(r.date);
+    }
+
+    const requiredDays = distinctDates.length >= 2 ? distinctDates.length : 1;
+    let attendedBothDaysCount = 0;
+    let attendedSingleDayCount = 0;
+
+    for (const dSet of userDateMap.values()) {
+      if (dSet.size >= requiredDays) attendedBothDaysCount++;
+      else attendedSingleDayCount++;
+    }
+
+    const totalAttendeesAnyDay = userDateMap.size;
+    const attendedCount = attendedBothDaysCount; // Primary eligible count (Both days)
     const registeredCount = await Registration.countDocuments({ eventId, status: "registered" });
 
     const query = { eventId };
@@ -218,7 +264,11 @@ export const getCertificatesByEvent = async (req, res) => {
       stats: {
         totalCertificates: certificates.length,
         attendedCount,
+        attendedBothDaysCount,
+        attendedSingleDayCount,
+        totalAttendeesAnyDay,
         registeredCount,
+        distinctDates,
       },
       certificates,
     });
@@ -381,16 +431,22 @@ export const getEventCandidates = async (req, res) => {
       status: "registered",
     }).populate("userId", "name email rollno branch year");
 
-    // 2. Fetch Attendances
+    // 2. Fetch Attendances with Dates
     const [ordinaryAtt, memberAtt] = await Promise.all([
-      OrdinaryAttendance.find({ eventId }).select("userId"),
-      MemberAttendance.find({ eventId, type: "event" }).select("userId"),
+      OrdinaryAttendance.find({ eventId }).select("userId date"),
+      MemberAttendance.find({ eventId, type: "event" }).select("userId date"),
     ]);
 
-    const attendedUserIds = new Set([
-      ...ordinaryAtt.map((a) => a.userId.toString()),
-      ...memberAtt.map((a) => a.userId.toString()),
-    ]);
+    const allRecords = [...ordinaryAtt, ...memberAtt];
+    const distinctDates = Array.from(new Set(allRecords.map((r) => r.date))).sort();
+    const requiredDays = distinctDates.length >= 2 ? distinctDates.length : 1;
+
+    const userDateMap = new Map();
+    for (const r of allRecords) {
+      const uid = r.userId.toString();
+      if (!userDateMap.has(uid)) userDateMap.set(uid, new Set());
+      userDateMap.get(uid).add(r.date);
+    }
 
     // 3. Fetch Existing Certificates
     const existingCerts = await Certificate.find({ eventId });
@@ -403,6 +459,11 @@ export const getEventCandidates = async (req, res) => {
     registrations.forEach((r) => {
       if (r.userId) {
         const uId = r.userId._id.toString();
+        const dSet = userDateMap.get(uId);
+        const daysCount = dSet ? dSet.size : 0;
+        const attendedBothDays = daysCount >= requiredDays;
+        const attendedDates = dSet ? Array.from(dSet) : [];
+
         candidateMap.set(uId, {
           userId: uId,
           name: r.userId.name,
@@ -410,7 +471,10 @@ export const getEventCandidates = async (req, res) => {
           rollno: r.userId.rollno || "N/A",
           branch: r.userId.branch || "",
           registered: true,
-          attended: attendedUserIds.has(uId),
+          attended: attendedBothDays,
+          attendedBothDays,
+          daysAttendedCount: daysCount,
+          attendedDates,
           hasCertificate: certMap.has(uId),
           certificateId: certMap.get(uId)?.certificateId || null,
           certificateStatus: certMap.get(uId)?.status || null,
@@ -419,10 +483,14 @@ export const getEventCandidates = async (req, res) => {
     });
 
     // Also include anyone who attended but wasn't in registrations (e.g. spot entries)
-    for (const uId of attendedUserIds) {
+    for (const [uId, dSet] of userDateMap.entries()) {
       if (!candidateMap.has(uId)) {
         const u = await User.findById(uId).select("name email rollno branch year");
         if (u) {
+          const daysCount = dSet.size;
+          const attendedBothDays = daysCount >= requiredDays;
+          const attendedDates = Array.from(dSet);
+
           candidateMap.set(uId, {
             userId: uId,
             name: u.name,
@@ -430,7 +498,10 @@ export const getEventCandidates = async (req, res) => {
             rollno: u.rollno || "N/A",
             branch: u.branch || "",
             registered: false,
-            attended: true,
+            attended: attendedBothDays,
+            attendedBothDays,
+            daysAttendedCount: daysCount,
+            attendedDates,
             hasCertificate: certMap.has(uId),
             certificateId: certMap.get(uId)?.certificateId || null,
             certificateStatus: certMap.get(uId)?.status || null,

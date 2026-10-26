@@ -1,2 +1,4 @@
 .env
 node_modules
+backup/
+scripts/cleanup_single_day_certs.js
