@@ -122,7 +122,18 @@ export const generateBulkCertificates = async (req, res) => {
         issuedBy: adminId,
         templateConfig: {
           imageUrl: event.certificateTemplate?.imageUrl || "",
-          qrPosition: event.certificateTemplate?.qrPosition || "bottom-right",
+          qrPosition: event.certificateTemplate?.qrPosition || "bottom-center",
+          nameX: event.certificateTemplate?.nameX ?? 50,
+          nameY: event.certificateTemplate?.nameY ?? 47,
+          nameFontSize: event.certificateTemplate?.nameFontSize ?? 54,
+          nameColor: event.certificateTemplate?.nameColor || "#000000",
+          nameFontWeight: event.certificateTemplate?.nameFontWeight || "bold",
+          showRollNo: Boolean(event.certificateTemplate?.showRollNo),
+          showBranch: Boolean(event.certificateTemplate?.showBranch),
+          qrX: event.certificateTemplate?.qrX ?? 50,
+          qrY: event.certificateTemplate?.qrY ?? 88,
+          qrSize: event.certificateTemplate?.qrSize ?? 140,
+          transparentQr: event.certificateTemplate?.transparentQr !== false,
         },
       });
     }
@@ -193,6 +204,7 @@ export const getCertificatesByEvent = async (req, res) => {
     const certificates = await Certificate.find(query)
       .populate("userId", "name rollno branch year email")
       .populate("issuedBy", "name")
+      .populate("eventId", "title startDate endDate certificateTemplate")
       .sort({ createdAt: -1 });
 
     return res.status(200).json({
@@ -647,7 +659,9 @@ export const uploadCertificateTemplate = async (req, res) => {
           "templateConfig.nameY": event.certificateTemplate.nameY,
           "templateConfig.nameFontSize": event.certificateTemplate.nameFontSize,
           "templateConfig.nameColor": event.certificateTemplate.nameColor,
+          "templateConfig.nameFontWeight": event.certificateTemplate.nameFontWeight || "bold",
           "templateConfig.showRollNo": event.certificateTemplate.showRollNo,
+          "templateConfig.showBranch": event.certificateTemplate.showBranch,
           "templateConfig.qrX": event.certificateTemplate.qrX,
           "templateConfig.qrY": event.certificateTemplate.qrY,
           "templateConfig.qrSize": event.certificateTemplate.qrSize,
