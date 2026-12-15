@@ -52,6 +52,14 @@ const registrationSchema = new mongoose.Schema({
 
     razorpaySignature: { type: String },
 
+    referralCode: { type: String, trim: true, uppercase: true, default: "" },
+
+    referredByVolunteerId: { type: mongoose.Schema.Types.ObjectId, ref: "User", default: null },
+
+    eventVolunteerId: { type: mongoose.Schema.Types.ObjectId, ref: "EventVolunteer", default: null },
+
+    referredVolunteerName: { type: String, trim: true, default: "" },
+
     /**
      * @field registeredAt
      * @type {Date}
@@ -60,5 +68,8 @@ const registrationSchema = new mongoose.Schema({
      */
     registeredAt: { type: Date, default: Date.now }
 });
+
+registrationSchema.index({ eventId: 1, referredByVolunteerId: 1 });
+registrationSchema.index({ eventId: 1, referralCode: 1 });
 
 export default mongoose.model("Registration", registrationSchema);

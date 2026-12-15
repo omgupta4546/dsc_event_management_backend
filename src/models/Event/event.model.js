@@ -1,6 +1,7 @@
 import mongoose from "mongoose";
 import Gallery from "../Gallery/gallery.model.js";
 import Video from "../video/video.model.js";
+import EventVolunteer from "./eventVolunteer.model.js";
 import cloudinary from "../../utils/config/cloudinary.js";
 /**
  * @module Event
@@ -66,6 +67,14 @@ const eventSchema = new mongoose.Schema({
      * @description WhatsApp group link for registered students
      */
     whatsappLink: { type: String, trim: true, default: "" },
+
+    /**
+     * @field referralEnabled
+     * @type {Boolean}
+     * @default false
+     * @description Enables/disables the event-specific Volunteer Referral System
+     */
+    referralEnabled: { type: Boolean, default: false },
 
     /**
      * @field createdBy
@@ -263,6 +272,7 @@ const cascadeDelete = async (eventId) => {
     await Promise.all([
       Gallery.deleteMany({ eventId }),
       Video.deleteMany({ eventId }),
+      EventVolunteer.deleteMany({ eventId }),
     ]);
 
     // Delete all Cloudinary files in background (non-blocking)
