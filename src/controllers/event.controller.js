@@ -2,6 +2,7 @@ import Event from "../models/Event/event.model.js";
 import { uploadToCloudinary } from "./media.controller.js";
 import cloudinary from "../utils/config/cloudinary.js";
 import { extractPublicId } from "../utils/ExtractPublicId.js";
+import { syncEventVolunteersList } from "./volunteer.controller.js";
 
 /**************************************************EVENT CONTROLLERS*************************************************/
 
@@ -13,11 +14,33 @@ import { extractPublicId } from "../utils/ExtractPublicId.js";
  */
 export const createEvent = async (req, res) => {
   try {
-    const { title, description, startDate, endDate, location, fee, upiId, whatsappLink } = req.body;
+    const {
+      title,
+      description,
+      startDate,
+      endDate,
+      location,
+      fee,
+      upiId,
+      whatsappLink,
+      referralEnabled,
+      volunteers,
+    } = req.body;
 
     // Validate dates
     if (new Date(endDate) < new Date(startDate)) {
       return res.status(400).json({ message: "End date cannot be before start date" });
+    }
+
+    const isReferralEnabled = referralEnabled === true || referralEnabled === "true";
+
+    let parsedVolunteers = [];
+    if (isReferralEnabled && volunteers) {
+      try {
+        parsedVolunteers = typeof volunteers === "string" ? JSON.parse(volunteers) : volunteers;
+      } catch {
+        return res.status(400).json({ message: "Invalid volunteers data format" });
+      }
     }
 
     let bannerImageUrl = null;
@@ -37,13 +60,25 @@ export const createEvent = async (req, res) => {
       fee: Number(fee) || 0,
       upiId,
       whatsappLink: whatsappLink ? whatsappLink.trim() : "",
+      referralEnabled: isReferralEnabled,
       bannerImage: bannerImageUrl,
       createdBy: req.user._id,
     });
 
+    let assignedVolunteers = [];
+    if (isReferralEnabled && Array.isArray(parsedVolunteers) && parsedVolunteers.length > 0) {
+      try {
+        assignedVolunteers = await syncEventVolunteersList(event._id, parsedVolunteers);
+      } catch (volErr) {
+        await Event.findByIdAndDelete(event._id);
+        return res.status(400).json({ message: volErr.message || "Invalid volunteer configuration" });
+      }
+    }
+
     res.status(201).json({
       message: "Event created successfully",
       event,
+      volunteers: assignedVolunteers,
     });
   } catch (error) {
     console.error("Event creation failed:", error);
@@ -76,6 +111,7 @@ export const getEvents = async (req, res) => {
       upiId: event.upiId || "",
       qrImage: event.qrImage || "",
       whatsappLink: event.whatsappLink || "",
+      referralEnabled: Boolean(event.referralEnabled),
       startDate: event.startDate ? new Date(event.startDate).toISOString() : new Date().toISOString(),
       endDate: event.endDate ? new Date(event.endDate).toISOString() : new Date().toISOString(),
       createdBy: event.createdBy,
@@ -109,6 +145,7 @@ export const getEventById = async (req, res) => {
       upiId: event.upiId || "",
       qrImage: event.qrImage || "",
       whatsappLink: event.whatsappLink || "",
+      referralEnabled: Boolean(event.referralEnabled),
     };
 
     res.status(200).json(formattedEvent);
@@ -130,6 +167,8 @@ export const updateEvent = async (req, res) => {
     if (!event) return res.status(404).json({ message: "Event not found" });
 
     const updates = { ...req.body }; // contains text fields
+    const volunteersPayload = updates.volunteers;
+    delete updates.volunteers;
 const publicId = event?.bannerImage ? extractPublicId(event.bannerImage) : null;
 if (req.file) {
       if (publicId){
@@ -170,8 +209,33 @@ if (req.file) {
       updates.whatsappLink = updates.whatsappLink ? updates.whatsappLink.trim() : "";
     }
 
+    if (updates.referralEnabled !== undefined) {
+      updates.referralEnabled =
+        updates.referralEnabled === true || updates.referralEnabled === "true";
+    }
+
+    let parsedVolunteers = null;
+    if (volunteersPayload !== undefined) {
+      try {
+        parsedVolunteers =
+          typeof volunteersPayload === "string"
+            ? JSON.parse(volunteersPayload)
+            : volunteersPayload;
+      } catch {
+        return res.status(400).json({ message: "Invalid volunteers data format" });
+      }
+    }
+
     Object.assign(event, updates);
     await event.save();
+
+    if (event.referralEnabled && Array.isArray(parsedVolunteers)) {
+      try {
+        await syncEventVolunteersList(event._id, parsedVolunteers);
+      } catch (volErr) {
+        return res.status(400).json({ message: volErr.message || "Invalid volunteer configuration" });
+      }
+    }
 
     res.status(200).json({ message: "Event updated", event });
   } catch (error) {

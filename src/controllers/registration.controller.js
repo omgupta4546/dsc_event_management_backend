@@ -3,16 +3,36 @@ import Event from "../models/Event/event.model.js";
 import { uploadToCloudinary } from "./media.controller.js";
 import Razorpay from "razorpay";
 import crypto from "crypto";
+import { validateReferralForEvent } from "../utils/referralCode.js";
 
 /**
  * @desc Register user for an event
  * @route POST /api/events/:id/register
  * @access User
  */
+export const validateReferralCode = async (req, res) => {
+  try {
+    const { id } = req.params;
+    const { referralCode } = req.body || {};
+    const result = await validateReferralForEvent(id, referralCode);
+    if (!result.valid) {
+      return res.status(400).json({ valid: false, message: result.message });
+    }
+    return res.status(200).json({
+      valid: true,
+      empty: Boolean(result.empty),
+      referralCode: result.referralCode || "",
+    });
+  } catch (error) {
+    res.status(500).json({ valid: false, message: "Failed to validate referral code", error: error.message });
+  }
+};
+
 export const registerForEvent = async (req, res) => {
   try {
     const {id} = req.params;
     const userId = req.user._id;
+    const { referralCode } = req.body || {};
 
     // Check duplicate
     const exists = await Registration.findOne({ eventId:id, userId });
@@ -25,11 +45,20 @@ export const registerForEvent = async (req, res) => {
       return res.status(400).json({ message: "This is a paid event. Please upload payment screenshot." });
     }
 
+    const referralCheck = await validateReferralForEvent(id, referralCode);
+    if (!referralCheck.valid) {
+      return res.status(400).json({ message: referralCheck.message });
+    }
+
     const registration = await Registration.create({
       eventId:id,
       userId,
       paymentStatus: "free",
       amount: 0,
+      referralCode: referralCheck.referralCode || "",
+      referredByVolunteerId: referralCheck.assignment?.volunteerId || null,
+      eventVolunteerId: referralCheck.assignment?._id || null,
+      referredVolunteerName: referralCheck.assignment?.volunteerName || "",
     });
     res.status(201).json({
       message: "Congrats,You have registered successfully",
@@ -46,6 +75,7 @@ export const registerForPaidEvent = async (req, res) => {
   try {
     const { id } = req.params;
     const userId = req.user._id;
+    const { referralCode } = req.body || {};
 
     const exists = await Registration.findOne({ eventId: id, userId });
     if (exists) return res.status(400).json({ message: "Already registered" });
@@ -61,6 +91,11 @@ export const registerForPaidEvent = async (req, res) => {
       return res.status(400).json({ message: "Payment screenshot is required" });
     }
 
+    const referralCheck = await validateReferralForEvent(id, referralCode);
+    if (!referralCheck.valid) {
+      return res.status(400).json({ message: referralCheck.message });
+    }
+
     const uploadResult = await uploadToCloudinary(req.file.buffer, "image", "payment_screenshots");
 
     const registration = await Registration.create({
@@ -70,6 +105,10 @@ export const registerForPaidEvent = async (req, res) => {
       amount: event.fee,
       paymentScreenshot: uploadResult.secure_url,
       paymentScreenshotPublicId: uploadResult.public_id,
+      referralCode: referralCheck.referralCode || "",
+      referredByVolunteerId: referralCheck.assignment?.volunteerId || null,
+      eventVolunteerId: referralCheck.assignment?._id || null,
+      referredVolunteerName: referralCheck.assignment?.volunteerName || "",
     });
 
     res.status(201).json({
@@ -167,6 +206,7 @@ export const createRazorpayOrder = async (req, res) => {
   try {
     const { id } = req.params;
     const userId = req.user._id;
+    const { referralCode } = req.body || {};
 
     // Check duplicate registration
     const exists = await Registration.findOne({ eventId: id, userId });
@@ -177,6 +217,12 @@ export const createRazorpayOrder = async (req, res) => {
 
     if ((event.fee || 0) <= 0) {
       return res.status(400).json({ message: "This event is free. Use normal registration." });
+    }
+
+    // Validate referral code BEFORE initiating Razorpay payment order
+    const referralCheck = await validateReferralForEvent(id, referralCode);
+    if (!referralCheck.valid) {
+      return res.status(400).json({ message: referralCheck.message });
     }
 
     if (!process.env.RAZORPAY_KEY_ID || !process.env.RAZORPAY_KEY_SECRET) {
@@ -192,6 +238,11 @@ export const createRazorpayOrder = async (req, res) => {
       amount: Math.round(event.fee * 100), // Razorpay expects amount in paise
       currency: "INR",
       receipt: `rcpt_${Date.now()}_${String(userId).slice(-6)}`,
+      notes: {
+        eventId: String(id),
+        userId: String(userId),
+        referralCode: referralCheck.referralCode || "",
+      },
     };
 
     const order = await razorpay.orders.create(options);
@@ -199,6 +250,7 @@ export const createRazorpayOrder = async (req, res) => {
     res.status(201).json({
       order,
       razorpayKeyId: process.env.RAZORPAY_KEY_ID,
+      referralCode: referralCheck.referralCode || "",
     });
   } catch (error) {
     console.error("Razorpay Order Creation Error:", error);
@@ -219,6 +271,7 @@ export const verifyRazorpayPayment = async (req, res) => {
       razorpay_order_id,
       razorpay_payment_id,
       razorpay_signature,
+      referralCode,
     } = req.body;
 
     if (!razorpay_order_id || !razorpay_payment_id || !razorpay_signature) {
@@ -243,6 +296,8 @@ export const verifyRazorpayPayment = async (req, res) => {
     const event = await Event.findById(id);
     if (!event) return res.status(404).json({ message: "Event not found" });
 
+    const referralCheck = await validateReferralForEvent(id, referralCode);
+
     const registration = await Registration.create({
       eventId: id,
       userId,
@@ -251,6 +306,10 @@ export const verifyRazorpayPayment = async (req, res) => {
       razorpayOrderId: razorpay_order_id,
       razorpayPaymentId: razorpay_payment_id,
       razorpaySignature: razorpay_signature,
+      referralCode: referralCheck.valid ? (referralCheck.referralCode || "") : "",
+      referredByVolunteerId: referralCheck.valid ? (referralCheck.assignment?.volunteerId || null) : null,
+      eventVolunteerId: referralCheck.valid ? (referralCheck.assignment?._id || null) : null,
+      referredVolunteerName: referralCheck.valid ? (referralCheck.assignment?.volunteerName || "") : "",
     });
 
     res.status(201).json({

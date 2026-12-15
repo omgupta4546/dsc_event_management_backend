@@ -10,11 +10,13 @@ import {
   updatePaymentStatus,
   createRazorpayOrder,
   verifyRazorpayPayment,
+  validateReferralCode,
 } from "../controllers/registration.controller.js";
 
 const router = express.Router();
 
 
+router.post("/validate-referral/:id", protect, validateReferralCode);
 router.post("/register/:id", protect, registerForEvent);
 router.post("/register-paid/:id", protect, upload.single("paymentScreenshot"), registerForPaidEvent);
 router.post("/create-order/:id", protect, createRazorpayOrder);
